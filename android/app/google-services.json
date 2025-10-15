@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "639049589407",
+    "project_id": "smartgarden-d85ce",
+    "storage_bucket": "smartgarden-d85ce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:639049589407:android:fbd33762f822b7975af8aa",
+        "android_client_info": {
+          "package_name": "Smart.Garden1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKj_hW82LixwiczRnKfqDE-eQDR6IWXVc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:639049589407:android:d80048c30e51a4865af8aa",
+        "android_client_info": {
+          "package_name": "com.example.smartgarden_root"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKj_hW82LixwiczRnKfqDE-eQDR6IWXVc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

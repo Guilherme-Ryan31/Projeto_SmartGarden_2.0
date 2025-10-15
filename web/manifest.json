@@ -1,6 +1,6 @@
 {
-    "name": "smartgarden_v1",
-    "short_name": "smartgarden_v1",
+    "name": "smartgarden_root",
+    "short_name": "smartgarden_root",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

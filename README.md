@@ -1,4 +1,4 @@
-# smartgarden_v1
+# smartgarden_root
 
 A new Flutter project.
 
