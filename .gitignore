@@ -27,11 +27,14 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
+.packages
 .pub-cache/
 .pub/
 /build/
 /coverage/
+pubspec.lock
 
 # Symbolication related
 app.*.symbols
@@ -43,3 +46,42 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Web related
+/web/.dart_tool/
+
+# Windows specific
+Thumbs.db
+desktop.ini
+
+# Firebase related (se você não quiser commitar as configs)
+# firebase_options.dart
+# google-services.json
+# GoogleService-Info.plist
+
+# iOS/macOS generated files
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/macos/Flutter/ephemeral/
+
+# Android generated files
+*.jks
+*.keystore
+/android/.gradle/
+/android/local.properties
+/android/app/google-services.json
+
+# Environment files (caso você tenha)
+.env
+.env.local
+.env.*.local
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+
+# Test coverage
+lcov.info
