@@ -122,7 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   // Card de Perfil
                   _buildOptionCard(
-                    onTap: () {},
+                    onTap: null, // No tap action for profile card
                     isProfile: true,
                     titleWidget: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

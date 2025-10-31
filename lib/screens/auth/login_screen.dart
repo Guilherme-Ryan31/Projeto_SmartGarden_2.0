@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/session_manager.dart';
-import '../../models/user_model.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -33,15 +32,24 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // For now, we'll create a simple user model
-    // In a real app, you would authenticate with Firebase here
-    final user = UserModel(
-      name: 'Usuário', // This would come from Firebase Auth
-      email: _emailController.text.trim(),
-    );
+    // Try to get existing user data
+    final existingUser = await SessionManager.getUserData();
 
-    // Save user data
-    await SessionManager.saveUserData(user);
+    // Check if user exists
+    if (existingUser == null) {
+      _showErrorDialog('Usuário não encontrado. Por favor, faça o cadastro primeiro.');
+      return;
+    }
+
+    // Check if email matches (case insensitive)
+    if (existingUser.email.toLowerCase() != _emailController.text.trim().toLowerCase()) {
+      _showErrorDialog('Email ou senha incorretos.');
+      return;
+    }
+
+    // In a real app, you would validate the password against a stored hash
+    // For now, we just mark as logged in
+    await SessionManager.setLoggedIn(true);
 
     // Navigate to home
     if (mounted) {

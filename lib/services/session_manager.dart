@@ -47,7 +47,9 @@ class SessionManager {
 
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
+    // Only remove logged in flag, keep user data for future logins
     await prefs.remove(_keyLoggedIn);
-    await prefs.remove(_keyUserData);
+    // Note: We intentionally do NOT remove _keyUserData
+    // This allows users to login again without re-entering their name
   }
 }
