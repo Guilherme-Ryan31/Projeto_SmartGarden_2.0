@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
-import '../../../models/plant.dart';
-import '../../../services/plant_repository.dart';
+import '../../models/plant.dart';
+import '../../services/plant_repository.dart';
 
 class AddPlantScreen extends StatefulWidget {
   const AddPlantScreen({super.key});

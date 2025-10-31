@@ -1,15 +1,14 @@
-// lib/ProfileScreen.dart
 import 'package:flutter/material.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '/services/app_enums.dart';
-import '../ProfileScreen/edit_profile_screen.dart';
-import '../ProfileScreen/theme_settings_screen.dart';
-import '../ProfileScreen/language_settings_screen.dart';
-import '../ProfileScreen/notification_settings_screen.dart';
-import '../ProfileScreen/privacy_screen.dart';
-import '../ProfileScreen/session_manager.dart';
-import 'package:smartgarden_root/Containers/login/loginscreen.dart';
+import '../../services/app_enums.dart';
+import 'edit_profile_screen.dart';
+import 'theme_settings_screen.dart';
+import 'language_settings_screen.dart';
+import 'notification_settings_screen.dart';
+import 'privacy_screen.dart';
+import '../../services/session_manager.dart';
+import '../auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});

@@ -7,9 +7,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:smartgarden_root/models/plant.dart';
-import 'package:smartgarden_root/Containers/HOME/plant_detail.dart';
-import 'package:smartgarden_root/services/plant_repository.dart';
+import '../../models/plant.dart';
+import 'plant_detail_screen.dart';
+import '../../services/plant_repository.dart';
 
 class PlantScreen extends StatefulWidget {
   const PlantScreen({super.key});

@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:smartgarden_root/models/plant.dart';
-import 'package:smartgarden_root/services/plant_repository.dart';
+import '../../models/plant.dart';
+import '../../services/plant_repository.dart';
 
 class PlantDetailScreen extends StatefulWidget {
   final Plant plant;

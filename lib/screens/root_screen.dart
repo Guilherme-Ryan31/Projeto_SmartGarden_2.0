@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:camera/camera.dart';
 
-import '../HOME/ScanScreen.dart';
-import '../HOME/NotificationsScreen.dart';
-import 'HomeScreen.dart';
-import '../HOME/PlantScreen.dart';
-import 'ProfileScreen/ProfileScreen.dart';
+import 'scan/scan_screen.dart';
+import 'notifications/notifications_screen.dart';
+import 'home/home_screen.dart';
+import 'plants/plant_list_screen.dart';
+import 'profile/profile_screen.dart';
 
 class RootScreen extends StatefulWidget {
   const RootScreen({super.key});

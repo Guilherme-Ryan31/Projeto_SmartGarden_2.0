@@ -1,8 +1,7 @@
-// lib/NotificationsScreen.dart
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '/models/notification_item.dart';
+import '../../models/notification_item.dart';
 
 enum FilterOption { all, unread, last7Days, last30Days }
 

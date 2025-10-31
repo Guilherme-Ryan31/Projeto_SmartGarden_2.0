@@ -1,12 +1,10 @@
-// lib/Containers/HOME/Scanresult.dart
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-// ✅ IMPORTS CORRETOS - usando package name
-import 'package:smartgarden_root/models/plant.dart';
-import 'package:smartgarden_root/Containers/HOME/plant_detail.dart';
+import '../../models/plant.dart';
+import '../plants/plant_detail_screen.dart';
 
 class ScanResultScreen extends StatelessWidget {
   final String imagePath;
