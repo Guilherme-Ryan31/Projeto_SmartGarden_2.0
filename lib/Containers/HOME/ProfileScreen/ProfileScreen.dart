@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '/services/app_enums.dart';
-
 import '../ProfileScreen/edit_profile_screen.dart';
 import '../ProfileScreen/theme_settings_screen.dart';
 import '../ProfileScreen/language_settings_screen.dart';
