@@ -1,8 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/user_model.dart';
+import '../../services/session_manager.dart';
 
-class SignupScreen extends StatelessWidget {
+class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
+
+  @override
+  State<SignupScreen> createState() => _SignupScreenState();
+}
+
+class _SignupScreenState extends State<SignupScreen> {
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _termsAccepted = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleSignup() async {
+    // Validate inputs
+    if (_nameController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira seu nome.');
+      return;
+    }
+
+    if (_emailController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira seu email.');
+      return;
+    }
+
+    if (_passwordController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira sua senha.');
+      return;
+    }
+
+    if (!_termsAccepted) {
+      _showErrorDialog('Você precisa aceitar os Termos de Serviço.');
+      return;
+    }
+
+    // Create user model
+    final user = UserModel(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+    );
+
+    // Save user data
+    await SessionManager.saveUserData(user);
+
+    // Navigate to home
+    if (mounted) {
+      Navigator.pushReplacementNamed(context, '/home');
+    }
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Atenção'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,18 +144,22 @@ class SignupScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  _buildTextField("Nome"),
+                  _buildTextField("Nome", controller: _nameController),
                   const SizedBox(height: 12),
-                  _buildTextField("Email"),
+                  _buildTextField("Email", controller: _emailController),
                   const SizedBox(height: 12),
-                  _buildTextField("Senha", obscureText: true),
+                  _buildTextField("Senha", obscureText: true, controller: _passwordController),
                   const SizedBox(height: 12),
 
                   Row(
                     children: [
                       Checkbox(
-                        value: false,
-                        onChanged: (_) {},
+                        value: _termsAccepted,
+                        onChanged: (value) {
+                          setState(() {
+                            _termsAccepted = value ?? false;
+                          });
+                        },
                         activeColor: const Color(0xFF0E520E),
                       ),
                       Expanded(
@@ -122,7 +199,7 @@ class SignupScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () {},
+                      onPressed: _handleSignup,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0E520E),
                         shape: RoundedRectangleBorder(
@@ -216,13 +293,14 @@ class SignupScreen extends StatelessWidget {
 }
 
 
-Widget _buildTextField(String hint, {bool obscureText = false}) {
+Widget _buildTextField(String hint, {bool obscureText = false, TextEditingController? controller}) {
   return DefaultTextStyle.merge(
     style: GoogleFonts.workSans(
       fontSize: 14,
       color: Colors.black87,
     ),
     child: TextField(
+      controller: controller,
       obscureText: obscureText,
       decoration: InputDecoration(
         hintText: hint,

@@ -1,9 +1,69 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/session_manager.dart';
+import '../../models/user_model.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    // Validate inputs
+    if (_emailController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira seu email.');
+      return;
+    }
+
+    if (_passwordController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira sua senha.');
+      return;
+    }
+
+    // For now, we'll create a simple user model
+    // In a real app, you would authenticate with Firebase here
+    final user = UserModel(
+      name: 'Usuário', // This would come from Firebase Auth
+      email: _emailController.text.trim(),
+    );
+
+    // Save user data
+    await SessionManager.saveUserData(user);
+
+    // Navigate to home
+    if (mounted) {
+      Navigator.pushReplacementNamed(context, '/home');
+    }
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Atenção'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,9 +132,9 @@ class LoginScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  _workSansField('Email'),
+                  _workSansField('Email', controller: _emailController),
                   const SizedBox(height: 12),
-                  _workSansField('Senha', obscureText: true),
+                  _workSansField('Senha', obscureText: true, controller: _passwordController),
 
                   Align(
                     alignment: Alignment.centerRight,
@@ -99,10 +159,7 @@ class LoginScreen extends StatelessWidget {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () async {
-                       await SessionManager.setLoggedIn(true);
-                       Navigator.pushReplacementNamed(context, '/home');
-                       },
+                      onPressed: _handleLogin,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0E520E),
                         shape: RoundedRectangleBorder(
@@ -229,13 +286,14 @@ class LoginScreen extends StatelessWidget {
 }
 
 
-Widget _workSansField(String hint, {bool obscureText = false}) {
+Widget _workSansField(String hint, {bool obscureText = false, TextEditingController? controller}) {
   return DefaultTextStyle.merge(
     style: GoogleFonts.workSans(
       fontSize: 14,
       color: Colors.black87,
     ),
     child: TextField(
+      controller: controller,
       obscureText: obscureText,
       decoration: InputDecoration(
         hintText: hint,

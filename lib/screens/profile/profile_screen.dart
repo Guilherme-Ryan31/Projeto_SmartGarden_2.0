@@ -5,9 +5,9 @@ import '../../services/app_enums.dart';
 import 'edit_profile_screen.dart';
 import 'theme_settings_screen.dart';
 import 'language_settings_screen.dart';
-import 'notification_settings_screen.dart';
 import 'privacy_screen.dart';
 import '../../services/session_manager.dart';
+import '../../models/user_model.dart';
 import '../auth/login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -21,6 +21,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
   ThemeOption _selectedTheme = ThemeOption.system;
   String _selectedLanguage = "Português";
   bool _notificationsEnabled = true;
+  UserModel? _currentUser;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = await SessionManager.getUserData();
+    if (mounted) {
+      setState(() {
+        _currentUser = user;
+        _isLoading = false;
+      });
+    }
+  }
 
   String _getThemeText(ThemeOption theme) {
     switch (theme) {
@@ -91,145 +109,171 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            MediaQuery.of(context).padding.bottom + 24,
-          ),
-          children: [
-            // Card de Perfil
-            _buildOptionCard(
-              onTap: () {},
-              isProfile: true,
-              titleWidget: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text("Maria Silva",
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                          color: colorTextTitle)),
-                  SizedBox(height: 4),
-                  Text("silvamaria@gmail.com",
-                      style: TextStyle(color: colorTextSubtitle, fontSize: 14)),
-                ],
-              ),
-              leadingWidget: const CircleAvatar(
-                radius: 30,
-                backgroundImage: NetworkImage("https://i.pravatar.cc/150?img=5"),
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            // Minha Conta
-            Padding(
-              padding: const EdgeInsets.only(left: 4.0),
-              child: Text("Minha Conta",
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: colorTextSection)),
-            ),
-            const SizedBox(height: 8),
-            _buildOptionCard(
-              icon: BootstrapIcons.person,
-              title: "Meu perfil",
-              subtitle: "Editar informações Pessoais",
-              onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const EditProfileScreen()))),
-            const SizedBox(height: 24),
-
-            // Preferências em um card
-            Padding(
-              padding: const EdgeInsets.only(left: 4.0),
-              child: Text("Preferência do app",
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: colorTextSection)),
-            ),
-            const SizedBox(height: 8),
-            Card(
-              elevation: 1.5,
-              shadowColor: Colors.black.withOpacity(0.08),
-              color: colorCard,
-              shape:
-                  RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Column(
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SafeArea(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  MediaQuery.of(context).padding.bottom + 24,
+                ),
                 children: [
-                  _buildPreferenceItem(
-                    icon: BootstrapIcons.translate,
-                    title: "Idioma",
-                    subtitle: _selectedLanguage,
-                    onTap: () async {
-                      final result = await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => LanguageSettingsScreen(
-                                  currentLanguage: _selectedLanguage)));
-                      if (result != null && mounted) {
-                        setState(() => _selectedLanguage = result);
-                      }
-                    },
+                  // Card de Perfil
+                  _buildOptionCard(
+                    onTap: () {},
+                    isProfile: true,
+                    titleWidget: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _currentUser?.name ?? "Usuário",
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: colorTextTitle),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _currentUser?.email ?? "email@exemplo.com",
+                          style: const TextStyle(
+                              color: colorTextSubtitle, fontSize: 14),
+                        ),
+                      ],
+                    ),
+                    leadingWidget: CircleAvatar(
+                      radius: 30,
+                      backgroundColor: colorPrimary,
+                      backgroundImage: _currentUser?.photoUrl != null
+                          ? NetworkImage(_currentUser!.photoUrl!)
+                          : null,
+                      child: _currentUser?.photoUrl == null
+                          ? Text(
+                              _currentUser?.name.isNotEmpty == true
+                                  ? _currentUser!.name[0].toUpperCase()
+                                  : 'U',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
-                  const Divider(indent: 70, height: 1),
-                  _buildPreferenceItem(
-                    icon: BootstrapIcons.moon,
-                    title: "Tema",
-                    subtitle: _getThemeText(_selectedTheme),
-                    onTap: () async {
-                      final result = await Navigator.push(
+
+                  const SizedBox(height: 24),
+
+                  // Minha Conta
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4.0),
+                    child: Text("Minha Conta",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: colorTextSection)),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildOptionCard(
+                      icon: BootstrapIcons.person,
+                      title: "Meu perfil",
+                      subtitle: "Editar informações Pessoais",
+                      onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
                               builder: (context) =>
-                                  ThemeSettingsScreen(currentTheme: _selectedTheme)));
-                      if (result != null && mounted) {
-                        setState(() => _selectedTheme = result);
-                      }
-                    },
+                                  const EditProfileScreen()))),
+                  const SizedBox(height: 24),
+
+                  // Preferências em um card
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4.0),
+                    child: Text("Preferência do app",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: colorTextSection)),
                   ),
-                  const Divider(indent: 70, height: 1),
-                  _buildPreferenceItem(
-                    icon: BootstrapIcons.bell,
-                    title: "Notificações",
-                    subtitle: "Gerenciar alertas",
-                    trailing: Switch(
-                      value: _notificationsEnabled,
-                      onChanged: (value) =>
-                          setState(() => _notificationsEnabled = value),
-                      activeThumbColor: colorPrimary,
+                  const SizedBox(height: 8),
+                  Card(
+                    elevation: 1.5,
+                    shadowColor: Colors.black.withOpacity(0.08),
+                    color: colorCard,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: Column(
+                      children: [
+                        _buildPreferenceItem(
+                          icon: BootstrapIcons.translate,
+                          title: "Idioma",
+                          subtitle: _selectedLanguage,
+                          onTap: () async {
+                            final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) =>
+                                        LanguageSettingsScreen(
+                                            currentLanguage:
+                                                _selectedLanguage)));
+                            if (result != null && mounted) {
+                              setState(() => _selectedLanguage = result);
+                            }
+                          },
+                        ),
+                        const Divider(indent: 70, height: 1),
+                        _buildPreferenceItem(
+                          icon: BootstrapIcons.moon,
+                          title: "Tema",
+                          subtitle: _getThemeText(_selectedTheme),
+                          onTap: () async {
+                            final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) => ThemeSettingsScreen(
+                                        currentTheme: _selectedTheme)));
+                            if (result != null && mounted) {
+                              setState(() => _selectedTheme = result);
+                            }
+                          },
+                        ),
+                        const Divider(indent: 70, height: 1),
+                        _buildPreferenceItem(
+                          icon: BootstrapIcons.bell,
+                          title: "Notificações",
+                          subtitle: "Gerenciar alertas",
+                          trailing: Switch(
+                            value: _notificationsEnabled,
+                            onChanged: (value) =>
+                                setState(() => _notificationsEnabled = value),
+                            activeThumbColor: colorPrimary,
+                          ),
+                        ),
+                        const Divider(indent: 70, height: 1),
+                        _buildPreferenceItem(
+                          icon: BootstrapIcons.shield,
+                          title: "Privacidade",
+                          subtitle: "Controle e Segurança",
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const PrivacyScreen())),
+                        ),
+                      ],
                     ),
                   ),
-                  const Divider(indent: 70, height: 1),
-                  _buildPreferenceItem(
-                    icon: BootstrapIcons.shield,
-                    title: "Privacidade",
-                    subtitle: "Controle e Segurança",
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const PrivacyScreen())),
+
+                  // Espaçamento e card Sair fora do card de preferências (visível no celular)
+                  const SizedBox(height: 24),
+                  _buildOptionCard(
+                    icon: BootstrapIcons.box_arrow_right,
+                    title: "Sair",
+                    isLogout: true,
+                    onTap: _showLogoutDialog,
                   ),
                 ],
               ),
             ),
-
-            // Espaçamento e card Sair fora do card de preferências (visível no celular)
-            const SizedBox(height: 24),
-            _buildOptionCard(
-              icon: BootstrapIcons.box_arrow_right,
-              title: "Sair",
-              isLogout: true,
-              onTap: _showLogoutDialog,
-            ),
-          ],
-        ),
-      ),
     );
   }
 
