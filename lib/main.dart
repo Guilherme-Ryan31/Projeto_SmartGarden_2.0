@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'Containers/Welcome/welcome_screen.dart';
-import 'Containers/login/loginscreen.dart';
-import 'Containers/cadastro/SignupScreen.dart';
-//import 'Containers/HOME/HomeScreen.dart';
-import 'Containers/HOME/RootScreen.dart';
+import 'screens/auth/welcome_screen.dart';
+import 'screens/auth/login_screen.dart';
+import 'screens/auth/signup_screen.dart';
+import 'screens/root_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +29,7 @@ class MyApp extends StatelessWidget {
       routes: {
         '/welcome': (_) => const WelcomeScreen(),
         '/login': (_) => const LoginScreen(),
-        '/signup': (_) => RegisterScreen(),
+        '/signup': (_) => const SignupScreen(),
         '/home': (_) => const RootScreen(),
       },
     );
