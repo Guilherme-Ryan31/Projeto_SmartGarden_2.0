@@ -174,7 +174,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         final categories = allPlants.map((p) => p.category).toSet().toList();
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF2F1EB),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: Column(
               children: [
@@ -188,8 +188,8 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     top: 8,
                     child: CircleAvatar(
                       radius: 20,
-                      backgroundColor: Colors.white.withOpacity(0.9),
-                      child: IconButton(padding: EdgeInsets.zero, icon: const Icon(Icons.arrow_back), color: Colors.black87, onPressed: () => Navigator.pop(context)),
+                      backgroundColor: const Color(0xFF0E520E),
+                      child: IconButton(padding: EdgeInsets.zero, icon: const Icon(Icons.arrow_back, color: Colors.white), onPressed: () => Navigator.pop(context)),
                     ),
                   ),
                   Positioned(
@@ -197,10 +197,10 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     top: 8,
                     child: CircleAvatar(
                       radius: 20,
-                      backgroundColor: Colors.black26,
+                      backgroundColor: const Color(0xFF0E520E),
                       child: PopupMenuButton<int>(
                         icon: const Icon(Icons.more_horiz, color: Colors.white),
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.surface,
                         onSelected: (v) async {
                           if (v == 1) {
                             await _openEditDialog(plant, categories);
@@ -234,33 +234,39 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     child: ListView(
                       children: [
                         Row(children: [
-                          Expanded(child: Text(plant.name, style: GoogleFonts.montserratAlternates(fontSize: 22, fontWeight: FontWeight.w800))),
+                          Expanded(child: Text(plant.name, style: GoogleFonts.montserratAlternates(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface))),
                           ValueListenableBuilder<List<String>>(
                             valueListenable: repo.favoritesListenable,
                             builder: (context, favIds, _) {
                               final isFav = favIds.contains(plant.id);
                               return GestureDetector(
                                 onTap: () => _toggleFavorite(plant.id),
-                                child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)), child: Icon(isFav ? Icons.favorite : Icons.favorite_border, color: Colors.red)),
+                                child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2))]), child: Icon(isFav ? Icons.favorite : Icons.favorite_border, color: Colors.red)),
                               );
                             },
                           ),
                         ]),
                         const SizedBox(height: 8),
-                        Text(plant.category, style: GoogleFonts.workSans(color: Colors.black54, fontWeight: FontWeight.w600)),
+                        Row(
+                          children: [
+                            const Icon(Icons.local_florist, size: 16, color: Color(0xFFFDB94F)),
+                            const SizedBox(width: 4),
+                            Text(plant.category, style: GoogleFonts.workSans(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
                         const SizedBox(height: 12),
-                        Text('Esta planta prefere ambientes iluminados, mas sem exposição direta ao sol. Mantê-la levemente úmida e evitar encharcamento.', style: GoogleFonts.workSans(height: 1.4)),
+                        Text('Esta planta prefere ambientes iluminados, mas sem exposição direta ao sol. Mantê-la levemente úmida e evitar encharcamento.', style: GoogleFonts.workSans(height: 1.4, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                         const SizedBox(height: 18),
-                        Text('Sensores', style: GoogleFonts.montserratAlternates(fontWeight: FontWeight.w700)),
+                        Text('Sensores', style: GoogleFonts.montserratAlternates(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 12),
                         Row(children: [
-                          _sensorTile(Icons.water_drop, 'Umidade', '60%'),
+                          _sensorTile(context, Icons.water_drop, 'Umidade do Solo', '75%', const Color(0xFF1E88E5)),
                           const SizedBox(width: 8),
-                          _sensorTile(Icons.wb_sunny, 'Luz', '30%'),
+                          _sensorTile(context, Icons.wb_sunny, 'Nível de Luz', '30%', const Color(0xFFFDD835)),
                           const SizedBox(width: 8),
-                          _sensorTile(Icons.thermostat_outlined, 'Temp', '22°C'),
+                          _sensorTile(context, Icons.thermostat_outlined, 'Temperatura', '22°C', const Color(0xFFE53935)),
                           const SizedBox(width: 8),
-                          _sensorTile(Icons.air, 'Ar', '45%'),
+                          _sensorTile(context, Icons.air, 'Umidade do Ar', '43,5%', const Color(0xFF43A047)),
                         ]),
                       ],
                     ),
@@ -274,12 +280,51 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  Widget _sensorTile(IconData icon, String title, String value) {
+  Widget _sensorTile(BuildContext context, IconData icon, String title, String value, Color iconColor) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-        child: Column(children: [Icon(icon, size: 20, color: const Color(0xFF0E520E)), const SizedBox(height: 6), Text(value, style: const TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 6), Text(title, style: const TextStyle(fontSize: 12, color: Colors.black54))]),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 24, color: iconColor),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: GoogleFonts.montserratAlternates(
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.workSans(
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
