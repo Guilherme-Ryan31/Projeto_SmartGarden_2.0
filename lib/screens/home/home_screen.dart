@@ -80,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 56,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(30)),
+                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(30)),
                   child: TextField(
                     readOnly: true,
                     onTap: _openSearch,

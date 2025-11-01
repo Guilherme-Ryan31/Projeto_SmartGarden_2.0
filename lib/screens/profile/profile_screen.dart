@@ -87,11 +87,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // suas cores originais
     const Color colorPrimary = Color(0xFF0E520E);
     const Color colorAccent = Color(0xFFFDB94F);
-    const Color colorCard = Colors.white;
-    const Color colorTextTitle = Color(0xFF333333);
-    const Color colorTextSubtitle = Color(0xFF808080);
-    const Color colorTextSection = Colors.black54;
-    const Color colorIconBackground = Color(0xFFF0F0F0);
+    final Color colorCard = Theme.of(context).colorScheme.surface;
+    final Color colorTextTitle = Theme.of(context).colorScheme.onSurface;
+    final Color colorTextSubtitle = Theme.of(context).colorScheme.onSurfaceVariant;
+    final Color colorTextSection = Theme.of(context).colorScheme.onSurfaceVariant;
+    final Color colorIconBackground = Theme.of(context).colorScheme.surface;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -128,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         Text(
                           _currentUser?.name ?? "Usuário",
-                          style: const TextStyle(
+                          style: GoogleFonts.montserratAlternates(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
                               color: colorTextTitle),
@@ -136,7 +136,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 4),
                         Text(
                           _currentUser?.email ?? "email@exemplo.com",
-                          style: const TextStyle(
+                          style: GoogleFonts.workSans(
                               color: colorTextSubtitle, fontSize: 14),
                         ),
                       ],
@@ -168,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Padding(
                     padding: const EdgeInsets.only(left: 4.0),
                     child: Text("Minha Conta",
-                        style: TextStyle(
+                        style: GoogleFonts.montserratAlternates(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                             color: colorTextSection)),
@@ -195,7 +195,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Padding(
                     padding: const EdgeInsets.only(left: 4.0),
                     child: Text("Preferência do app",
-                        style: TextStyle(
+                        style: GoogleFonts.montserratAlternates(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                             color: colorTextSection)),
@@ -322,10 +322,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Widget? leadingWidget,
     Widget? titleWidget,
   }) {
-    const Color colorCard = Colors.white;
-    const Color colorTextTitle = Color(0xFF333333);
-    const Color colorTextSubtitle = Color(0xFF808080);
-    const Color colorIconBackground = Color(0xFFF0F0F0);
+    final Color colorCard = Theme.of(context).colorScheme.surface;
+    final Color colorTextTitle = Theme.of(context).colorScheme.onSurface;
+    final Color colorTextSubtitle = Theme.of(context).colorScheme.onSurfaceVariant;
+    final Color colorIconBackground = Theme.of(context).colorScheme.surface;
 
     final Color itemColor = isLogout ? Colors.red : colorTextTitle;
 
@@ -350,13 +350,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
         title: titleWidget ??
             Text(title!,
-                style: TextStyle(
+                style: GoogleFonts.montserratAlternates(
                     fontWeight: FontWeight.bold, color: itemColor)),
         subtitle: isProfile
             ? null
             : (subtitle != null
                 ? Text(subtitle,
-                    style: const TextStyle(color: colorTextSubtitle))
+                    style: GoogleFonts.workSans(color: colorTextSubtitle))
                 : null),
         trailing: trailing ??
             (onTap != null
