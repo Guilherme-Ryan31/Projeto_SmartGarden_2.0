@@ -83,18 +83,18 @@ class ThemeProvider extends ChangeNotifier {
       useMaterial3: true,
       brightness: Brightness.dark,
       primaryColor: const Color(0xFF0E520E),
-      scaffoldBackgroundColor: const Color(0xFF121212),
+      scaffoldBackgroundColor: const Color(0xFF1A1A1A), // Cinza escuro suave
       colorScheme: const ColorScheme.dark(
         primary: Color(0xFF0E520E),
         secondary: Color(0xFFFDB94F),
-        surface: Color(0xFF1E1E1E),
+        surface: Color(0xFF2D2D2D), // Cinza médio para cards
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Color(0xFF0E520E),
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      cardColor: const Color(0xFF1E1E1E),
+      cardColor: const Color(0xFF2D2D2D), // Cinza médio para cards
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.selected)) {
