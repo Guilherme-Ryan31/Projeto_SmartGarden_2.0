@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'preferences_service.dart';
+import 'app_enums.dart';
 
 class ThemeProvider extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;

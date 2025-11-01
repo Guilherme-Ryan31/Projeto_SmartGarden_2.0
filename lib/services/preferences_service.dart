@@ -1,6 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
-
-enum ThemeOption { light, dark, system }
+import 'app_enums.dart';
 
 class PreferencesService {
 
