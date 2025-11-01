@@ -260,14 +260,23 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                         Text('Sensores', style: GoogleFonts.montserratAlternates(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 12),
                         Row(children: [
-                          _sensorTile(context, Icons.water_drop, 'Umidade do Solo', '75%', const Color(0xFF1E88E5)),
+                          _sensorTile(context, Icons.water_drop, 'Umidade do Solo', '75%', const Color(0xFF007BE5)),
                           const SizedBox(width: 8),
-                          _sensorTile(context, Icons.wb_sunny, 'Nível de Luz', '30%', const Color(0xFFFDD835)),
+                          _sensorTile(context, Icons.wb_sunny, 'Nível de Luz', '30%', const Color(0xFFCD8032)),
                           const SizedBox(width: 8),
-                          _sensorTile(context, Icons.thermostat_outlined, 'Temperatura', '22°C', const Color(0xFFE53935)),
+                          _sensorTile(context, Icons.thermostat_outlined, 'Temperatura', '18°C', const Color(0xFF225B95)),
                           const SizedBox(width: 8),
-                          _sensorTile(context, Icons.air, 'Umidade do Ar', '43,5%', const Color(0xFF43A047)),
+                          _sensorTile(context, Icons.air, 'Umidade do Ar', '43,5%', const Color(0xFF787036)),
                         ]),
+                        const SizedBox(height: 20),
+                        // Indicadores de status
+                        _buildStatusIndicator(context, true, 'Solo ideal continue assim', const Color(0xFF0E520E)),
+                        const SizedBox(height: 8),
+                        _buildStatusIndicator(context, false, 'Pouca luz, mova para local mais claro.', const Color(0xFFEC5655)),
+                        const SizedBox(height: 8),
+                        _buildStatusIndicator(context, false, 'Muito baixa, mantenha em local mais aquecido.', const Color(0xFFFDB94F), isWarning: true),
+                        const SizedBox(height: 8),
+                        _buildStatusIndicator(context, true, 'Umidade adequada.', const Color(0xFF0E520E)),
                       ],
                     ),
                   ),
@@ -326,6 +335,33 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildStatusIndicator(BuildContext context, bool isPositive, String text, Color color, {bool isWarning = false}) {
+    IconData icon;
+    if (isPositive) {
+      icon = Icons.check_circle;
+    } else if (isWarning) {
+      icon = Icons.warning;
+    } else {
+      icon = Icons.cancel;
+    }
+
+    return Row(
+      children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.workSans(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
