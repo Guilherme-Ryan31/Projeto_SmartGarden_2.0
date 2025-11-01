@@ -260,23 +260,16 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                         Text('Sensores', style: GoogleFonts.montserratAlternates(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 12),
                         Row(children: [
-                          _sensorTile(context, Icons.water_drop, 'Umidade do Solo', '75%', const Color(0xFF007BE5)),
+                          _sensorTile(context, Icons.water_drop, 'Umidade do Solo', '75%', const Color(0xFF007BE5), 'Solo ideal continue assim', true),
                           const SizedBox(width: 8),
-                          _sensorTile(context, Icons.wb_sunny, 'Nível de Luz', '30%', const Color(0xFFCD8032)),
-                          const SizedBox(width: 8),
-                          _sensorTile(context, Icons.thermostat_outlined, 'Temperatura', '18°C', const Color(0xFF225B95)),
-                          const SizedBox(width: 8),
-                          _sensorTile(context, Icons.air, 'Umidade do Ar', '43,5%', const Color(0xFF787036)),
+                          _sensorTile(context, Icons.wb_sunny, 'Nível de Luz', '30%', const Color(0xFFCD8032), 'Pouca luz, mova para local mais claro.', false),
                         ]),
-                        const SizedBox(height: 20),
-                        // Indicadores de status
-                        _buildStatusIndicator(context, true, 'Solo ideal continue assim', const Color(0xFF0E520E)),
-                        const SizedBox(height: 8),
-                        _buildStatusIndicator(context, false, 'Pouca luz, mova para local mais claro.', const Color(0xFFEC5655)),
-                        const SizedBox(height: 8),
-                        _buildStatusIndicator(context, false, 'Muito baixa, mantenha em local mais aquecido.', const Color(0xFFFDB94F), isWarning: true),
-                        const SizedBox(height: 8),
-                        _buildStatusIndicator(context, true, 'Umidade adequada.', const Color(0xFF0E520E)),
+                        const SizedBox(height: 12),
+                        Row(children: [
+                          _sensorTile(context, Icons.thermostat_outlined, 'Temperatura', '18°C', const Color(0xFF225B95), 'Muito baixa, mantenha em local mais aquecido.', false, isWarning: true),
+                          const SizedBox(width: 8),
+                          _sensorTile(context, Icons.air, 'Umidade do Ar', '43,5%', const Color(0xFF787036), 'Umidade adequada.', true),
+                        ]),
                       ],
                     ),
                   ),
@@ -289,10 +282,24 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  Widget _sensorTile(BuildContext context, IconData icon, String title, String value, Color iconColor) {
+  Widget _sensorTile(BuildContext context, IconData icon, String title, String value, Color iconColor, String statusText, bool isPositive, {bool isWarning = false}) {
+    IconData statusIcon;
+    Color statusColor;
+
+    if (isPositive) {
+      statusIcon = Icons.check_circle;
+      statusColor = const Color(0xFF0E520E);
+    } else if (isWarning) {
+      statusIcon = Icons.warning;
+      statusColor = const Color(0xFFFDB94F);
+    } else {
+      statusIcon = Icons.cancel;
+      statusColor = const Color(0xFFEC5655);
+    }
+
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
@@ -332,36 +339,28 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(statusIcon, color: statusColor, size: 16),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    statusText,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.workSans(
+                      fontSize: 10,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStatusIndicator(BuildContext context, bool isPositive, String text, Color color, {bool isWarning = false}) {
-    IconData icon;
-    if (isPositive) {
-      icon = Icons.check_circle;
-    } else if (isWarning) {
-      icon = Icons.warning;
-    } else {
-      icon = Icons.cancel;
-    }
-
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: GoogleFonts.workSans(
-              fontSize: 13,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
