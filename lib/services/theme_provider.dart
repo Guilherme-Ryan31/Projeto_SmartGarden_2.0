@@ -73,13 +73,13 @@ class ThemeProvider extends ChangeNotifier {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFFFDB94F);
+            return Colors.white;
           }
-          return Colors.grey;
+          return Colors.white;
         }),
         trackColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFFFDB94F).withValues(alpha: 0.5);
+            return const Color(0xFF34C759); // Verde estilo iOS
           }
           return Colors.grey.withValues(alpha: 0.5);
         }),
@@ -126,13 +126,13 @@ class ThemeProvider extends ChangeNotifier {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFFFDB94F);
+            return Colors.white;
           }
-          return Colors.grey;
+          return Colors.white;
         }),
         trackColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFFFDB94F).withValues(alpha: 0.5);
+            return const Color(0xFF34C759); // Verde estilo iOS
           }
           return Colors.grey.withValues(alpha: 0.5);
         }),

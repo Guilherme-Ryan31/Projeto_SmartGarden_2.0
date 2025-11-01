@@ -271,7 +271,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         value: _notificationsEnabled,
                         onChanged: (value) =>
                             setState(() => _notificationsEnabled = value),
-                        activeThumbColor: colorPrimary,
                       ),
                     ),
                   ),
@@ -375,7 +374,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     VoidCallback? onTap,
     bool isLogout = false,
   }) {
-    final Color itemColor = isLogout ? Colors.red : const Color(0xFF333333);
+    final Color itemColor = isLogout ? Colors.red : Theme.of(context).colorScheme.onSurface;
+    final Color iconBgColor = Theme.of(context).brightness == Brightness.dark
+        ? Theme.of(context).colorScheme.surface.withValues(alpha: 0.3)
+        : const Color(0xFFF0F0F0);
 
     Widget? computedTrailing = trailing ??
         (onTap != null ? const Icon(Icons.chevron_right, color: Colors.grey, size: 20) : null);
@@ -386,7 +388,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0F0F0),
+          color: iconBgColor,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, size: 22, color: itemColor),
@@ -394,7 +396,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: Text(title,
           style: TextStyle(fontWeight: FontWeight.bold, color: itemColor)),
       subtitle: subtitle != null
-          ? Text(subtitle, style: const TextStyle(color: Color(0xFF808080)))
+          ? Text(subtitle, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
           : null,
       trailing: computedTrailing,
     );
