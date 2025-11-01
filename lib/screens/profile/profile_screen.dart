@@ -87,7 +87,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // suas cores originais
     const Color colorPrimary = Color(0xFF0E520E);
     const Color colorAccent = Color(0xFFFDB94F);
-    const Color colorBackground = Color(0xFFF5F5F5);
     const Color colorCard = Colors.white;
     const Color colorTextTitle = Color(0xFF333333);
     const Color colorTextSubtitle = Color(0xFF808080);
@@ -95,7 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const Color colorIconBackground = Color(0xFFF0F0F0);
 
     return Scaffold(
-      backgroundColor: colorBackground,
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
         backgroundColor: colorPrimary,
         elevation: 0,
@@ -179,11 +178,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       icon: BootstrapIcons.person,
                       title: "Meu perfil",
                       subtitle: "Editar informações Pessoais",
-                      onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) =>
-                                  const EditProfileScreen()))),
+                      onTap: () async {
+                        final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) =>
+                                    const EditProfileScreen()));
+                        // Reload user data if profile was updated
+                        if (result == true) {
+                          _loadUserData();
+                        }
+                      }),
                   const SizedBox(height: 24),
 
                   // Preferências em um card

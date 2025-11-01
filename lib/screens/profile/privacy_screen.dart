@@ -8,6 +8,7 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
         title: const Text("Privacidade e Segurança"),
         backgroundColor: const Color(0xFF0E520E),

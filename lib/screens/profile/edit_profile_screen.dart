@@ -1,5 +1,7 @@
 // lib/edit_profile_screen.dart
 import 'package:flutter/material.dart';
+import '../../services/session_manager.dart';
+import '../../models/user_model.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -9,21 +11,101 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  final _nameController = TextEditingController(text: "Maria Silva");
-  final _emailController = TextEditingController(text: "silvamaria@gmail.com");
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  bool _isLoading = true;
+  UserModel? _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = await SessionManager.getUserData();
+    if (mounted && user != null) {
+      setState(() {
+        _currentUser = user;
+        _nameController.text = user.name;
+        _emailController.text = user.email;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _saveProfile() async {
+    if (_nameController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira seu nome.');
+      return;
+    }
+
+    if (_emailController.text.trim().isEmpty) {
+      _showErrorDialog('Por favor, insira seu email.');
+      return;
+    }
+
+    // Create updated user model
+    final updatedUser = UserModel(
+      name: _nameController.text.trim(),
+      email: _emailController.text.trim(),
+      photoUrl: _currentUser?.photoUrl,
+    );
+
+    // Save updated user data
+    await SessionManager.updateUserData(updatedUser);
+
+    // Show success message and go back
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Perfil atualizado com sucesso!')),
+      );
+      Navigator.of(context).pop(true); // Return true to indicate update
+    }
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Atenção'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text("Meu Perfil"),
+          backgroundColor: const Color(0xFF0E520E),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
         title: const Text("Meu Perfil"),
         backgroundColor: const Color(0xFF0E520E),
         actions: [
           TextButton(
-            onPressed: () {
-              // Lógica para salvar os dados
-              Navigator.of(context).pop();
-            },
+            onPressed: _saveProfile,
             child: const Text("Salvar", style: TextStyle(color: Colors.white, fontSize: 16)),
           ),
         ],
