@@ -94,7 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     const Color colorIconBackground = Color(0xFFF0F0F0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: colorPrimary,
         elevation: 0,
