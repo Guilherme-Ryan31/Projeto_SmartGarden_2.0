@@ -123,7 +123,9 @@ class _LoginScreenState extends State<LoginScreen> {
               style: GoogleFonts.montserratAlternates(
                 fontSize: 34,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0E520E),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : const Color(0xFF0E520E),
               ),
             ),
             const SizedBox(height: 8),
@@ -131,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
               'Digite suas credenciais para acessar',
               style: GoogleFonts.montserratAlternates(
                 fontSize: 16,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 20),
@@ -140,9 +142,9 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  _workSansField('Email', controller: _emailController),
+                  _workSansField(context, 'Email', controller: _emailController),
                   const SizedBox(height: 12),
-                  _workSansField('Senha', obscureText: true, controller: _passwordController),
+                  _workSansField(context, 'Senha', obscureText: true, controller: _passwordController),
 
                   Align(
                     alignment: Alignment.centerRight,
@@ -156,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         'Esqueci minha senha',
                         style: GoogleFonts.workSans(
                           fontSize: 12,
-                          color: Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -188,13 +190,16 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
 
                   Row(
-                    children: const [
-                      Expanded(child: Divider()),
+                    children: [
+                      const Expanded(child: Divider()),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Text('Ou'),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'Ou',
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
                       ),
-                      Expanded(child: Divider()),
+                      const Expanded(child: Divider()),
                     ],
                   ),
 
@@ -211,7 +216,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: GoogleFonts.montserratAlternates(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF0E520E),
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : const Color(0xFF0E520E),
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -230,7 +237,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Text(
                         'Não tem uma conta? ',
-                        style: GoogleFonts.workSans(fontSize: 13),
+                        style: GoogleFonts.workSans(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pushNamed(context, '/signup'),
@@ -257,7 +267,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     text: TextSpan(
                       style: GoogleFonts.workSans(
                         fontSize: 12,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                       children: const [
                         TextSpan(
@@ -294,20 +304,23 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 
-Widget _workSansField(String hint, {bool obscureText = false, TextEditingController? controller}) {
+Widget _workSansField(BuildContext context, String hint, {bool obscureText = false, TextEditingController? controller}) {
   return DefaultTextStyle.merge(
     style: GoogleFonts.workSans(
       fontSize: 14,
-      color: Colors.black87,
+      color: Theme.of(context).colorScheme.onSurface,
     ),
     child: TextField(
       controller: controller,
       obscureText: obscureText,
+      style: GoogleFonts.workSans(
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: GoogleFonts.workSans(
           fontSize: 14,
-          color: Colors.black54,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
         border: OutlineInputBorder(

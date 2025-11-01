@@ -126,7 +126,9 @@ class _SignupScreenState extends State<SignupScreen> {
               style: GoogleFonts.montserratAlternates(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFF0E520E),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : const Color(0xFF0E520E),
               ),
             ),
             const SizedBox(height: 8),
@@ -134,7 +136,7 @@ class _SignupScreenState extends State<SignupScreen> {
               "Crie sua conta para continuar",
               style: GoogleFonts.montserratAlternates(
                 fontSize: 16,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
 
@@ -144,11 +146,11 @@ class _SignupScreenState extends State<SignupScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  _buildTextField("Nome", controller: _nameController),
+                  _buildTextField(context, "Nome", controller: _nameController),
                   const SizedBox(height: 12),
-                  _buildTextField("Email", controller: _emailController),
+                  _buildTextField(context, "Email", controller: _emailController),
                   const SizedBox(height: 12),
-                  _buildTextField("Senha", obscureText: true, controller: _passwordController),
+                  _buildTextField(context, "Senha", obscureText: true, controller: _passwordController),
                   const SizedBox(height: 12),
 
                   Row(
@@ -166,7 +168,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         child: RichText(
                           text: TextSpan(
                             style: GoogleFonts.montserratAlternates(
-                              color: Colors.black87,
+                              color: Theme.of(context).colorScheme.onSurface,
                               fontSize: 12,
                             ),
                             children: [
@@ -224,7 +226,10 @@ class _SignupScreenState extends State<SignupScreen> {
                     children: [
                       Text(
                         "Já possui uma conta?",
-                        style: GoogleFonts.montserratAlternates(fontSize: 14),
+                        style: GoogleFonts.montserratAlternates(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                       ),
                       TextButton(
                         onPressed: () {
@@ -243,13 +248,16 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 12),
 
                   Row(
-                    children: const [
-                      Expanded(child: Divider()),
+                    children: [
+                      const Expanded(child: Divider()),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Text("Ou"),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          "Ou",
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
                       ),
-                      Expanded(child: Divider()),
+                      const Expanded(child: Divider()),
                     ],
                   ),
 
@@ -269,7 +277,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         style: GoogleFonts.montserratAlternates(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: const Color(0xFF0E520E),
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : const Color(0xFF0E520E),
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -293,20 +303,23 @@ class _SignupScreenState extends State<SignupScreen> {
 }
 
 
-Widget _buildTextField(String hint, {bool obscureText = false, TextEditingController? controller}) {
+Widget _buildTextField(BuildContext context, String hint, {bool obscureText = false, TextEditingController? controller}) {
   return DefaultTextStyle.merge(
     style: GoogleFonts.workSans(
       fontSize: 14,
-      color: Colors.black87,
+      color: Theme.of(context).colorScheme.onSurface,
     ),
     child: TextField(
       controller: controller,
       obscureText: obscureText,
+      style: GoogleFonts.workSans(
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: GoogleFonts.workSans(
           fontSize: 14,
-          color: Colors.grey,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
         border: OutlineInputBorder(
