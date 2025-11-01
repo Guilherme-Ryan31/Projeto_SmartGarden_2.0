@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'preferences_service.dart';
+
+class ThemeProvider extends ChangeNotifier {
+  ThemeMode _themeMode = ThemeMode.system;
+  final PreferencesService _preferencesService = PreferencesService();
+
+  ThemeMode get themeMode => _themeMode;
+
+  ThemeProvider() {
+    _loadThemePreference();
+  }
+
+  Future<void> _loadThemePreference() async {
+    final themeOption = await _preferencesService.getTheme();
+    _themeMode = _themeOptionToMode(themeOption);
+    notifyListeners();
+  }
+
+  Future<void> setTheme(ThemeOption themeOption) async {
+    _themeMode = _themeOptionToMode(themeOption);
+    await _preferencesService.saveTheme(themeOption);
+    notifyListeners();
+  }
+
+  ThemeMode _themeOptionToMode(ThemeOption option) {
+    switch (option) {
+      case ThemeOption.light:
+        return ThemeMode.light;
+      case ThemeOption.dark:
+        return ThemeMode.dark;
+      case ThemeOption.system:
+        return ThemeMode.system;
+    }
+  }
+
+  // Tema claro
+  static ThemeData get lightTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      primaryColor: const Color(0xFF0E520E),
+      scaffoldBackgroundColor: const Color(0xFFF8F9FA),
+      colorScheme: const ColorScheme.light(
+        primary: Color(0xFF0E520E),
+        secondary: Color(0xFFFDB94F),
+        surface: Colors.white,
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF0E520E),
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFFFDB94F);
+          }
+          return Colors.grey;
+        }),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFFFDB94F);
+          }
+          return Colors.grey;
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFFFDB94F).withValues(alpha: 0.5);
+          }
+          return Colors.grey.withValues(alpha: 0.5);
+        }),
+      ),
+    );
+  }
+
+  // Tema escuro
+  static ThemeData get darkTheme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      primaryColor: const Color(0xFF0E520E),
+      scaffoldBackgroundColor: const Color(0xFF121212),
+      colorScheme: const ColorScheme.dark(
+        primary: Color(0xFF0E520E),
+        secondary: Color(0xFFFDB94F),
+        surface: Color(0xFF1E1E1E),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFF0E520E),
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      cardColor: const Color(0xFF1E1E1E),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFFFDB94F);
+          }
+          return Colors.grey;
+        }),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFFFDB94F);
+          }
+          return Colors.grey;
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFFFDB94F).withValues(alpha: 0.5);
+          }
+          return Colors.grey.withValues(alpha: 0.5);
+        }),
+      ),
+    );
+  }
+}

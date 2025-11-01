@@ -121,36 +121,90 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
       body: Stack(
         children: [
-          // Câmera Preview
-          FutureBuilder<void>(
-            future: _initializeControllerFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.done) {
-                return CameraPreview(_cameraController);
-              } else {
-                return const Center(child: CircularProgressIndicator());
-              }
-            },
+          // Background com gradiente e ícone
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF0E520E),
+                  const Color(0xFF0E520E).withOpacity(0.8),
+                ],
+              ),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.local_florist,
+                    size: 120,
+                    color: Colors.white.withOpacity(0.3),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    "Identifique sua planta",
+                    style: GoogleFonts.montserratAlternates(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 48),
+                    child: Text(
+                      "Selecione uma foto da galeria para identificar",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.workSans(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          
+
           // Overlay UI
           _buildOverlayUI(),
 
           // Indicador de Carregamento
           if (_isLoading)
             Container(
-              color: Colors.black.withOpacity(0.5),
-              child: const Center(
+              color: Colors.black.withOpacity(0.7),
+              child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                     CircularProgressIndicator(color: Colors.white),
-                     SizedBox(height: 16),
-                     Text("Identificando planta...", style: TextStyle(color: Colors.white, fontSize: 16)),
+                    const CircularProgressIndicator(
+                      color: Color(0xFFFDB94F),
+                      strokeWidth: 4,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      "Identificando planta...",
+                      style: GoogleFonts.montserratAlternates(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "Isso pode levar alguns segundos",
+                      style: GoogleFonts.workSans(
+                        color: Colors.white.withOpacity(0.8),
+                        fontSize: 14,
+                      ),
+                    ),
                   ],
-                )
+                ),
               ),
             ),
         ],
