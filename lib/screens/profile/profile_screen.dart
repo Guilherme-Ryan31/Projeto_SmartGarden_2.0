@@ -201,70 +201,98 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: colorTextSection)),
                   ),
                   const SizedBox(height: 8),
+
+                  // Idioma - Card separado
                   Card(
                     elevation: 1.5,
                     shadowColor: Colors.black.withOpacity(0.08),
                     color: colorCard,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
-                    child: Column(
-                      children: [
-                        _buildPreferenceItem(
-                          icon: BootstrapIcons.translate,
-                          title: "Idioma",
-                          subtitle: _selectedLanguage,
-                          onTap: () async {
-                            final result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) =>
-                                        LanguageSettingsScreen(
-                                            currentLanguage:
-                                                _selectedLanguage)));
-                            if (result != null && mounted) {
-                              setState(() => _selectedLanguage = result);
-                            }
-                          },
-                        ),
-                        const Divider(indent: 70, height: 1),
-                        _buildPreferenceItem(
-                          icon: BootstrapIcons.moon,
-                          title: "Tema",
-                          subtitle: _getThemeText(_selectedTheme),
-                          onTap: () async {
-                            final result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => ThemeSettingsScreen(
-                                        currentTheme: _selectedTheme)));
-                            if (result != null && mounted) {
-                              setState(() => _selectedTheme = result);
-                            }
-                          },
-                        ),
-                        const Divider(indent: 70, height: 1),
-                        _buildPreferenceItem(
-                          icon: BootstrapIcons.bell,
-                          title: "Notificações",
-                          subtitle: "Gerenciar alertas",
-                          trailing: Switch(
-                            value: _notificationsEnabled,
-                            onChanged: (value) =>
-                                setState(() => _notificationsEnabled = value),
-                            activeThumbColor: colorPrimary,
-                          ),
-                        ),
-                        const Divider(indent: 70, height: 1),
-                        _buildPreferenceItem(
-                          icon: BootstrapIcons.shield,
-                          title: "Privacidade",
-                          subtitle: "Controle e Segurança",
-                          onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const PrivacyScreen())),
-                        ),
-                      ],
+                    child: _buildPreferenceItem(
+                      icon: BootstrapIcons.translate,
+                      title: "Idioma",
+                      subtitle: _selectedLanguage,
+                      onTap: () async {
+                        final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) =>
+                                    LanguageSettingsScreen(
+                                        currentLanguage:
+                                            _selectedLanguage)));
+                        if (result != null && mounted) {
+                          setState(() => _selectedLanguage = result);
+                        }
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Tema - Card separado
+                  Card(
+                    elevation: 1.5,
+                    shadowColor: Colors.black.withOpacity(0.08),
+                    color: colorCard,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: _buildPreferenceItem(
+                      icon: BootstrapIcons.moon,
+                      title: "Tema",
+                      subtitle: _getThemeText(_selectedTheme),
+                      onTap: () async {
+                        final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (context) => ThemeSettingsScreen(
+                                    currentTheme: _selectedTheme)));
+                        if (result != null && mounted) {
+                          setState(() => _selectedTheme = result);
+                        }
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Notificações - Card separado
+                  Card(
+                    elevation: 1.5,
+                    shadowColor: Colors.black.withOpacity(0.08),
+                    color: colorCard,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: _buildPreferenceItem(
+                      icon: BootstrapIcons.bell,
+                      title: "Notificações",
+                      subtitle: "Gerenciar alertas",
+                      trailing: Switch(
+                        value: _notificationsEnabled,
+                        onChanged: (value) =>
+                            setState(() => _notificationsEnabled = value),
+                        activeThumbColor: colorPrimary,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Privacidade - Card separado
+                  Card(
+                    elevation: 1.5,
+                    shadowColor: Colors.black.withOpacity(0.08),
+                    color: colorCard,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: _buildPreferenceItem(
+                      icon: BootstrapIcons.shield,
+                      title: "Privacidade",
+                      subtitle: "Controle e Segurança",
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const PrivacyScreen())),
                     ),
                   ),
 

@@ -2,54 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-
-// --- Modelo de Dados para o Resultado ---
-class PlantData {
-  final String name;
-  final String family;
-  final String description;
-  final Map<String, String> idealConditions;
-  final Map<String, String> problems;
-
-  PlantData({
-    required this.name,
-    required this.family,
-    required this.description,
-    required this.idealConditions,
-    required this.problems,
-  });
-}
-
-// --- Simulação de um Serviço de API ---
-class PlantApiService {
-  Future<PlantData> identifyPlant(String imagePath) async {
-    // Simula um tempo de espera de rede
-    await Future.delayed(const Duration(seconds: 3));
-
-    // Em um app real, aqui você faria uma chamada HTTP POST com a imagem
-    // para uma API de identificação de plantas (ex: Plant.id, Pl@ntNet)
-    // e processaria o JSON retornado.
-
-    // Para este exemplo, retornamos dados fixos da orquídea do mockup.
-    return PlantData(
-      name: "Phalaenopsis",
-      family: "Orquídeas",
-      description:
-          "A Phalaenopsis, comumente conhecida como orquídea borboleta, é um gênero de plantas tropicais e epífitas da família Orchidaceae...",
-      idealConditions: {
-        "Água": "diária",
-        "Luz": "Moderada",
-        "Temperatura": "25°C",
-        "Umidade do Ar": "50%+",
-      },
-      problems: {
-        "Folhas amareladas": "Falta de nutrientes",
-        "Excesso de Água": "Risco de fungos",
-        "Pouca Luz": "Crescimento fraco",
-      },
-    );
-  }
-}
+import '../../services/plant_id_service.dart';
 
 // --- A Tela Principal de Scan ---
 class ScanScreen extends StatefulWidget {
@@ -63,8 +16,9 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen> {
   late CameraController _cameraController;
   late Future<void> _initializeControllerFuture;
-  final PlantApiService _apiService = PlantApiService();
+  final PlantIdService _apiService = PlantIdService();
   bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -82,19 +36,49 @@ class _ScanScreenState extends State<ScanScreen> {
 
   Future<void> _processImage(String imagePath) async {
     if (_isLoading) return;
-    
-    setState(() => _isLoading = true);
-    
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
     try {
-      final plantData = await _apiService.identifyPlant(imagePath);
-      _showResultSheet(plantData);
-    } catch (e) {
-      // Tratar erro de API aqui
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erro ao identificar a planta: $e")),
-      );
-    } finally {
+      final result = await _apiService.identifyPlant(imagePath);
+
+      if (!mounted) return;
+
       setState(() => _isLoading = false);
+      _showResultSheet(result);
+    } on PlantIdException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.message;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Erro inesperado: $e';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Erro ao identificar a planta: $e"),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -116,7 +100,7 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
   
-  void _showResultSheet(PlantData data) {
+  void _showResultSheet(PlantIdentificationResult result) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -127,7 +111,7 @@ class _ScanScreenState extends State<ScanScreen> {
         maxChildSize: 0.9,
         builder: (_, controller) => PlantResultSheet(
           scrollController: controller,
-          plantData: data,
+          plantResult: result,
         ),
       ),
     );
@@ -235,15 +219,19 @@ class _ScanScreenState extends State<ScanScreen> {
 // --- Widget para o Bottom Sheet de Resultados ---
 class PlantResultSheet extends StatelessWidget {
   final ScrollController scrollController;
-  final PlantData plantData;
+  final PlantIdentificationResult plantResult;
 
-  const PlantResultSheet({super.key, required this.scrollController, required this.plantData});
+  const PlantResultSheet({
+    super.key,
+    required this.scrollController,
+    required this.plantResult,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFFF5F5F5),
+        color: Color(0xFFF8F9FA),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: ListView(
@@ -262,60 +250,135 @@ class PlantResultSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+
           // Header do Resultado
-          const ListTile(
-            leading: CircleAvatar(
+          ListTile(
+            leading: const CircleAvatar(
               backgroundColor: Colors.green,
               child: Icon(Icons.check, color: Colors.white),
             ),
-            title: Text("Planta identificada com sucesso!", style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+            title: Text(
+              "Planta identificada com sucesso!",
+              style: GoogleFonts.montserratAlternates(
+                color: Colors.green,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            subtitle: Text(
+              "Confiança: ${plantResult.confidencePercent}",
+              style: GoogleFonts.workSans(
+                color: Colors.grey,
+                fontSize: 12,
+              ),
+            ),
           ),
           const SizedBox(height: 16),
-          Text(plantData.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-          Text(plantData.family, style: const TextStyle(fontSize: 16, color: Colors.grey)),
-          const SizedBox(height: 16),
-          
-          // Descrição
-          Text("Descrição", style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(plantData.description, style: const TextStyle(color: Colors.grey)),
+
+          // Nome da Planta
+          Text(
+            plantResult.displayName,
+            style: GoogleFonts.montserratAlternates(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          if (plantResult.commonName != null && plantResult.commonName != plantResult.scientificName)
+            Text(
+              plantResult.scientificName,
+              style: GoogleFonts.workSans(
+                fontSize: 16,
+                color: Colors.grey,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+
+          if (plantResult.family != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(Icons.category, size: 16, color: Colors.grey),
+                const SizedBox(width: 4),
+                Text(
+                  'Família: ${plantResult.family}',
+                  style: GoogleFonts.workSans(
+                    fontSize: 14,
+                    color: Colors.grey,
+                  ),
+                ),
+              ],
+            ),
+          ],
+
           const SizedBox(height: 24),
 
-          // Condições Ideais
-          Text("Condições Ideais", style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildConditionChip(Icons.water_drop_outlined, "Água", plantData.idealConditions["Água"]!),
-              _buildConditionChip(Icons.wb_sunny_outlined, "Luz", plantData.idealConditions["Luz"]!),
-              _buildConditionChip(Icons.thermostat_outlined, "Temperatura", plantData.idealConditions["Temperatura"]!),
-              _buildConditionChip(Icons.air, "Umidade do Ar", plantData.idealConditions["Umidade do Ar"]!),
-            ],
+          // Descrição
+          Text(
+            "Descrição",
+            style: GoogleFonts.montserratAlternates(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          const SizedBox(height: 24),
-          
-          // Diagnóstico
-          Text("Diagnóstico de Problemas", style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          ...plantData.problems.entries.map((entry) => ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(entry.key),
-            subtitle: Text(entry.value),
-          )),
+          Text(
+            plantResult.shortDescription,
+            style: GoogleFonts.workSans(color: Colors.grey),
+          ),
+
+          if (plantResult.url != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                // Abrir URL em navegador
+              },
+              icon: const Icon(Icons.open_in_new),
+              label: Text(
+                'Mais informações',
+                style: GoogleFonts.workSans(),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF0E520E),
+                side: const BorderSide(color: Color(0xFF0E520E)),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 24),
+
+          // Botão de adicionar à coleção
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                // TODO: Adicionar planta à coleção
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Funcionalidade em desenvolvimento'),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: Text(
+                'Adicionar à minha coleção',
+                style: GoogleFonts.montserratAlternates(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0E520E),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildConditionChip(IconData icon, String label, String value) {
-    return Column(
-      children: [
-        Icon(icon, color: Colors.blue, size: 30),
-        const SizedBox(height: 8),
-        Text(label, style: const TextStyle(color: Colors.grey)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
-      ],
     );
   }
 }
