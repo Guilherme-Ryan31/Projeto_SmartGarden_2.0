@@ -200,7 +200,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Material(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         elevation: 1,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
@@ -229,9 +229,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(item.title, style: TextStyle(fontWeight: FontWeight.w700, color: item.read ? Colors.black87 : Colors.black)),
+                      Text(item.title, style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                       const SizedBox(height: 6),
-                      Text(item.body, style: TextStyle(color: Colors.grey.shade700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(item.body, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ])),
                     const SizedBox(width: 8),
                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -262,7 +262,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final items = _filteredItems;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F7F6),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

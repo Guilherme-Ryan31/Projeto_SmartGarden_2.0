@@ -48,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F1EB),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0E520E),
         elevation: 0,
@@ -175,7 +175,7 @@ const SizedBox(height: 16),
                                         right: 8,
                                         child: GestureDetector(
                                           onTap: () => repo.toggleFavorite(p.id),
-                                          child: Container(decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), padding: const EdgeInsets.all(6), child: Icon(repo.isFavorite(p.id) ? Icons.favorite : Icons.favorite_border, color: Colors.red, size: 18)),
+                                          child: Container(decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, shape: BoxShape.circle), padding: const EdgeInsets.all(6), child: Icon(repo.isFavorite(p.id) ? Icons.favorite : Icons.favorite_border, color: Colors.red, size: 18)),
                                         ),
                                       ),
                                     ]),
@@ -213,7 +213,7 @@ const SizedBox(height: 16),
                                 onTap: () => _openDetail(p),
                                 child: Container(
                                   width: MediaQuery.of(context).size.width * 0.62,
-                                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: [
+                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(14), boxShadow: [
                                     BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 6),
                                   ]),
                                   child: Stack(
