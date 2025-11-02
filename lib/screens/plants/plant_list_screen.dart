@@ -164,12 +164,28 @@ class _PlantScreenState extends State<PlantScreen> {
         title: _isSelectionMode
             ? Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Color(0xFFFDB94F)),
-                    onPressed: _exitSelectionMode,
+                  GestureDetector(
+                    onTap: _exitSelectionMode,
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Theme.of(context).colorScheme.surface
+                            : const Color(0xFFEFEFE9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close,
+                        size: 22,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Theme.of(context).colorScheme.onSurface
+                            : const Color(0xFF0E520E),
+                      ),
+                    ),
                   ),
                   Text(
-                    '${_selectedPlantIds.length} selecionada(s)',
+                    'Selecionar plantas',
                     style: GoogleFonts.montserratAlternates(
                       color: const Color(0xFFFDB94F),
                       fontWeight: FontWeight.bold,
@@ -178,16 +194,51 @@ class _PlantScreenState extends State<PlantScreen> {
                   ),
                   const Spacer(),
                   if (_selectedPlantIds.length == 1)
-                    IconButton(
-                      icon: const Icon(BootstrapIcons.pencil, color: Color(0xFFFDB94F)),
-                      tooltip: 'Editar',
-                      onPressed: _editSelectedPlant,
+                    Tooltip(
+                      message: 'Editar',
+                      child: GestureDetector(
+                        onTap: _editSelectedPlant,
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 12),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Theme.of(context).colorScheme.surface
+                                : const Color(0xFFEFEFE9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            BootstrapIcons.pencil,
+                            size: 22,
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Theme.of(context).colorScheme.onSurface
+                                : const Color(0xFF0E520E),
+                          ),
+                        ),
+                      ),
                     ),
                   if (_selectedPlantIds.isNotEmpty)
-                    IconButton(
-                      icon: const Icon(BootstrapIcons.trash, color: Colors.red),
-                      tooltip: 'Excluir',
-                      onPressed: _deleteSelectedPlants,
+                    Tooltip(
+                      message: 'Excluir',
+                      child: GestureDetector(
+                        onTap: _deleteSelectedPlants,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Theme.of(context).colorScheme.surface
+                                : const Color(0xFFEFEFE9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            BootstrapIcons.trash,
+                            size: 22,
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Colors.red.shade300
+                                : Colors.red,
+                          ),
+                        ),
+                      ),
                     ),
                 ],
               )
@@ -251,44 +302,52 @@ class _PlantScreenState extends State<PlantScreen> {
                   ),
                   Tooltip(
                     message: 'Menu',
-                    child: PopupMenuButton<String>(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    child: Theme(
+                      data: Theme.of(context).copyWith(
+                        splashColor: Colors.transparent,
+                        highlightColor: Colors.transparent,
+                        hoverColor: Colors.transparent,
                       ),
-                      icon: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Theme.of(context).colorScheme.surface
-                              : const Color(0xFFEFEFE9),
-                          shape: BoxShape.circle,
+                      child: PopupMenuButton<String>(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(
-                          Icons.more_vert,
-                          size: 22,
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Theme.of(context).colorScheme.onSurface
-                              : const Color(0xFF0E520E),
-                        ),
-                      ),
-                      onSelected: (value) {
-                        if (value == 'select') {
-                          _enterSelectionMode();
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          height: 40,
-                          value: 'select',
-                          child: Row(
-                            children: [
-                              Icon(BootstrapIcons.check_circle, size: 18),
-                              SizedBox(width: 12),
-                              Text('Selecionar plantas', style: TextStyle(fontSize: 14)),
-                            ],
+                        splashRadius: 0.1,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Theme.of(context).colorScheme.surface
+                                : const Color(0xFFEFEFE9),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.more_vert,
+                            size: 22,
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Theme.of(context).colorScheme.onSurface
+                                : const Color(0xFF0E520E),
                           ),
                         ),
-                      ],
+                        onSelected: (value) {
+                          if (value == 'select') {
+                            _enterSelectionMode();
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            height: 40,
+                            value: 'select',
+                            child: Row(
+                              children: [
+                                Icon(BootstrapIcons.check_circle, size: 18),
+                                SizedBox(width: 12),
+                                Text('Selecionar plantas', style: TextStyle(fontSize: 14)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

@@ -1,180 +1,135 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:camera/camera.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 import '../../services/plant_id_service.dart';
+import 'scan_result_screen.dart';
 
-// --- A Tela Principal de Scan ---
 class ScanScreen extends StatefulWidget {
-  final List<CameraDescription> cameras;
-  const ScanScreen({super.key, required this.cameras});
+  const ScanScreen({super.key});
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
 class _ScanScreenState extends State<ScanScreen> {
-  late CameraController _cameraController;
-  late Future<void> _initializeControllerFuture;
-  final PlantIdService _apiService = PlantIdService();
+  final ImagePicker _picker = ImagePicker();
   bool _isLoading = false;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    // Inicializa a câmera traseira
-    _cameraController = CameraController(widget.cameras[0], ResolutionPreset.high);
-    _initializeControllerFuture = _cameraController.initialize();
-  }
-
-  @override
-  void dispose() {
-    _cameraController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _processImage(String imagePath) async {
-    if (_isLoading) return;
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final result = await _apiService.identifyPlant(imagePath);
-
-      if (!mounted) return;
-
-      setState(() => _isLoading = false);
-      _showResultSheet(result);
-    } on PlantIdException catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-        _errorMessage = e.message;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Erro inesperado: $e';
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Erro ao identificar a planta: $e"),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
 
   Future<void> _takePicture() async {
     try {
-      await _initializeControllerFuture;
-      final image = await _cameraController.takePicture();
-      _processImage(image.path);
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+
+      if (image != null) {
+        await _processImage(image);
+      }
     } catch (e) {
-      // Tratar erro de câmera aqui
+      if (mounted) {
+        _showError('Erro ao acessar a câmera: $e');
+      }
     }
   }
 
   Future<void> _pickFromGallery() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      _processImage(pickedFile.path);
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+
+      if (image != null) {
+        await _processImage(image);
+      }
+    } catch (e) {
+      if (mounted) {
+        _showError('Erro ao selecionar imagem: $e');
+      }
     }
   }
-  
-  void _showResultSheet(PlantIdentificationResult result) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        builder: (_, controller) => PlantResultSheet(
-          scrollController: controller,
-          plantResult: result,
-        ),
+
+  Future<void> _processImage(XFile imageFile) async {
+    setState(() => _isLoading = true);
+
+    try {
+      // Lê os bytes da imagem
+      final Uint8List imageBytes = await imageFile.readAsBytes();
+
+      // Envia para a API
+      final result = await PlantIdService.identifyPlant(imageBytes);
+
+      if (!mounted) return;
+
+      setState(() => _isLoading = false);
+
+      if (result != null && result.suggestions.isNotEmpty) {
+        // Navega para a tela de resultado
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ScanResultScreen(
+              result: result,
+              imageBytes: imageBytes,
+            ),
+          ),
+        );
+      } else {
+        _showError('Não foi possível identificar a planta. Tente outra foto.');
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => _isLoading = false);
+      _showError('Erro ao identificar planta: $e');
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Background com gradiente e ícone
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF0E520E),
-                  const Color(0xFF0E520E).withOpacity(0.8),
-                ],
-              ),
-            ),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.local_florist,
-                    size: 120,
-                    color: Colors.white.withOpacity(0.3),
+          // Background com preview simulado
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  BootstrapIcons.camera,
+                  size: 100,
+                  color: Colors.white.withOpacity(0.3),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  "Identify the plant",
+                  style: GoogleFonts.montserratAlternates(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 24),
-                  Text(
-                    "Identifique sua planta",
-                    style: GoogleFonts.montserratAlternates(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 48),
-                    child: Text(
-                      "Selecione uma foto da galeria para identificar",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.workSans(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 
           // Overlay UI
           _buildOverlayUI(),
 
-          // Indicador de Carregamento
+          // Loading overlay
           if (_isLoading)
             Container(
               color: Colors.black.withOpacity(0.7),
@@ -183,7 +138,7 @@ class _ScanScreenState extends State<ScanScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const CircularProgressIndicator(
-                      color: Color(0xFFFDB94F),
+                      color: Color(0xFF0E520E),
                       strokeWidth: 4,
                     ),
                     const SizedBox(height: 24),
@@ -223,212 +178,81 @@ class _ScanScreenState extends State<ScanScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Icon(Icons.flash_on, color: Colors.white),
-                 Text("Identifique a planta", style: GoogleFonts.montserratAlternates(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white, size: 30),
-                  onPressed: () => Navigator.of(context).pop(),
+                const Icon(BootstrapIcons.lightning_fill, color: Colors.white),
+                Text(
+                  "Identify the plant",
+                  style: GoogleFonts.montserratAlternates(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF0E520E),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.close, color: Colors.white, size: 24),
+                  ),
                 ),
               ],
             ),
           ),
-          // Footer
+
+          // Footer com controles
           Padding(
             padding: const EdgeInsets.all(24.0),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.photo_library, color: Colors.white, size: 30),
-                  onPressed: _pickFromGallery,
-                ),
+                // Botão de galeria
                 GestureDetector(
-                  onTap: _takePicture,
+                  onTap: _pickFromGallery,
                   child: Container(
-                    width: 70,
-                    height: 70,
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
                       shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      BootstrapIcons.image,
                       color: Colors.white,
-                      border: Border.all(color: Colors.grey, width: 4),
+                      size: 28,
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.flip_camera_ios, color: Colors.white, size: 30),
-                  onPressed: () {
-                    // Lógica para trocar de câmera
-                  },
+
+                // Botão de captura (grande)
+                GestureDetector(
+                  onTap: _takePicture,
+                  child: Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xFF0E520E), width: 6),
+                    ),
+                  ),
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
-
-// --- Widget para o Bottom Sheet de Resultados ---
-class PlantResultSheet extends StatelessWidget {
-  final ScrollController scrollController;
-  final PlantIdentificationResult plantResult;
-
-  const PlantResultSheet({
-    super.key,
-    required this.scrollController,
-    required this.plantResult,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: ListView(
-        controller: scrollController,
-        padding: const EdgeInsets.all(20.0),
-        children: [
-          // Indicador de "puxar"
-          Center(
-            child: Container(
-              width: 40,
-              height: 5,
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Header do Resultado
-          ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Colors.green,
-              child: Icon(Icons.check, color: Colors.white),
-            ),
-            title: Text(
-              "Planta identificada com sucesso!",
-              style: GoogleFonts.montserratAlternates(
-                color: Colors.green,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            subtitle: Text(
-              "Confiança: ${plantResult.confidencePercent}",
-              style: GoogleFonts.workSans(
-                color: Colors.grey,
-                fontSize: 12,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Nome da Planta
-          Text(
-            plantResult.displayName,
-            style: GoogleFonts.montserratAlternates(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          if (plantResult.commonName != null && plantResult.commonName != plantResult.scientificName)
-            Text(
-              plantResult.scientificName,
-              style: GoogleFonts.workSans(
-                fontSize: 16,
-                color: Colors.grey,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-
-          if (plantResult.family != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.category, size: 16, color: Colors.grey),
-                const SizedBox(width: 4),
-                Text(
-                  'Família: ${plantResult.family}',
-                  style: GoogleFonts.workSans(
-                    fontSize: 14,
-                    color: Colors.grey,
+                // Botão de inverter câmera (desabilitado no web)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    BootstrapIcons.arrow_repeat,
+                    color: Colors.white.withOpacity(0.5),
+                    size: 28,
                   ),
                 ),
               ],
-            ),
-          ],
-
-          const SizedBox(height: 24),
-
-          // Descrição
-          Text(
-            "Descrição",
-            style: GoogleFonts.montserratAlternates(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            plantResult.shortDescription,
-            style: GoogleFonts.workSans(color: Colors.grey),
-          ),
-
-          if (plantResult.url != null) ...[
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: () {
-                // Abrir URL em navegador
-              },
-              icon: const Icon(Icons.open_in_new),
-              label: Text(
-                'Mais informações',
-                style: GoogleFonts.workSans(),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF0E520E),
-                side: const BorderSide(color: Color(0xFF0E520E)),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 24),
-
-          // Botão de adicionar à coleção
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                // TODO: Adicionar planta à coleção
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Funcionalidade em desenvolvimento'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-              },
-              icon: const Icon(Icons.add),
-              label: Text(
-                'Adicionar à minha coleção',
-                style: GoogleFonts.montserratAlternates(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0E520E),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
           ),
         ],
