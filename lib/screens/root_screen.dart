@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
-import 'package:camera/camera.dart';
 
 import 'scan/scan_screen.dart';
 import 'notifications/notifications_screen.dart';
@@ -17,8 +16,6 @@ class RootScreen extends StatefulWidget {
 
 class _RootScreenState extends State<RootScreen> {
   int _selectedIndex = 0;
-  late List<CameraDescription> _cameras;
-  bool _camerasInitialized = false;
 
   final List<Widget> _pages = const [
     HomeScreen(),
@@ -28,37 +25,18 @@ class _RootScreenState extends State<RootScreen> {
     ProfileScreen(),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _initializeCameras();
-  }
-
-  Future<void> _initializeCameras() async {
-    try {
-      _cameras = await availableCameras();
-      setState(() {
-        _camerasInitialized = true;
-      });
-    } catch (e) {
-      print("Erro ao inicializar câmeras: $e");
-    }
-  }
-
   void _onTap(int index) {
-    if (index == 2 && _camerasInitialized) {
+    if (index == 2) {
       _openScanScreen();
       return;
     }
-    if (index != 2) {
-      setState(() => _selectedIndex = index);
-    }
+    setState(() => _selectedIndex = index);
   }
 
   void _openScanScreen() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ScanScreen(cameras: _cameras)),
+      MaterialPageRoute(builder: (_) => const ScanScreen()),
     );
   }
 

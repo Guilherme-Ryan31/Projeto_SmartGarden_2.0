@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
-import '../../services/plant_id_service.dart';
+import '../../services/gemini_plant_service.dart';
 import 'scan_result_screen.dart';
 
 class ScanScreen extends StatefulWidget {
@@ -58,20 +58,20 @@ class _ScanScreenState extends State<ScanScreen> {
       // Lê os bytes da imagem
       final Uint8List imageBytes = await imageFile.readAsBytes();
 
-      // Envia para a API
-      final result = await PlantIdService.identifyPlant(imageBytes);
+      // Envia para o Gemini
+      final result = await GeminiPlantService.analyzePlant(imageBytes);
 
       if (!mounted) return;
 
       setState(() => _isLoading = false);
 
-      if (result != null && result.suggestions.isNotEmpty) {
+      if (result != null && result.identified) {
         // Navega para a tela de resultado
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => ScanResultScreen(
-              result: result,
+              analysis: result,
               imageBytes: imageBytes,
             ),
           ),

@@ -3,26 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
 import 'package:uuid/uuid.dart';
-import '../../services/plant_id_service.dart';
+import '../../services/gemini_plant_service.dart';
 import '../../services/plant_repository.dart';
 import '../../models/plant.dart';
 
 class ScanResultScreen extends StatelessWidget {
-  final PlantIdentificationResult result;
+  final PlantAnalysis analysis;
   final Uint8List imageBytes;
 
   const ScanResultScreen({
     super.key,
-    required this.result,
+    required this.analysis,
     required this.imageBytes,
   });
 
   @override
   Widget build(BuildContext context) {
-    final suggestion = result.suggestions.first;
-    final details = suggestion.details;
-    final health = result.health;
-
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: CustomScrollView(
@@ -100,7 +96,7 @@ class ScanResultScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'Confiança: ${(suggestion.probability * 100).toStringAsFixed(1)}%',
+                                'Confiança: ${analysis.confidence.toStringAsFixed(1)}%',
                                 style: GoogleFonts.workSans(
                                   color: Colors.green.shade700,
                                   fontSize: 12,
@@ -116,7 +112,7 @@ class ScanResultScreen extends StatelessWidget {
 
                   // Nome da planta
                   Text(
-                    suggestion.name,
+                    analysis.commonName,
                     style: GoogleFonts.montserratAlternates(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -126,53 +122,51 @@ class ScanResultScreen extends StatelessWidget {
                   const SizedBox(height: 8),
 
                   // Nome científico e família
-                  if (details != null) ...[
-                    if (details.scientificName != null)
-                      Row(
-                        children: [
-                          const Icon(BootstrapIcons.mortarboard, size: 16, color: Colors.grey),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              details.scientificName!,
-                              style: GoogleFonts.workSans(
-                                fontSize: 14,
-                                color: Colors.grey,
-                                fontStyle: FontStyle.italic,
-                              ),
+                  if (analysis.scientificName != null)
+                    Row(
+                      children: [
+                        const Icon(BootstrapIcons.mortarboard, size: 16, color: Colors.grey),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            analysis.scientificName!,
+                            style: GoogleFonts.workSans(
+                              fontSize: 14,
+                              color: Colors.grey,
+                              fontStyle: FontStyle.italic,
                             ),
                           ),
-                        ],
-                      ),
-                    const SizedBox(height: 4),
-                    if (details.taxonomy?.family != null)
-                      Row(
-                        children: [
-                          const Text('Família', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF0E520E).withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              details.taxonomy!.family!,
-                              style: GoogleFonts.workSans(
-                                fontSize: 12,
-                                color: const Color(0xFF0E520E),
-                                fontWeight: FontWeight.w600,
-                              ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: 4),
+                  if (analysis.family != null)
+                    Row(
+                      children: [
+                        const Text('Família', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0E520E).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            analysis.family!,
+                            style: GoogleFonts.workSans(
+                              fontSize: 12,
+                              color: const Color(0xFF0E520E),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ],
-                      ),
-                  ],
+                        ),
+                      ],
+                    ),
 
                   const SizedBox(height: 24),
 
                   // Descrição
-                  if (details?.description != null) ...[
+                  if (analysis.description != null) ...[
                     Text(
                       'Descrição',
                       style: GoogleFonts.montserratAlternates(
@@ -183,9 +177,7 @@ class ScanResultScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      details!.description!.value.length > 300
-                          ? '${details.description!.value.substring(0, 300)}...'
-                          : details.description!.value,
+                      analysis.description!,
                       style: GoogleFonts.workSans(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         height: 1.5,
@@ -211,7 +203,7 @@ class ScanResultScreen extends StatelessWidget {
                           icon: BootstrapIcons.droplet_fill,
                           iconColor: Colors.blue,
                           label: 'Água',
-                          value: details?.watering?.display ?? 'Moderada',
+                          value: analysis.care?.watering ?? 'Moderada',
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -220,7 +212,7 @@ class ScanResultScreen extends StatelessWidget {
                           icon: BootstrapIcons.sun_fill,
                           iconColor: Colors.orange,
                           label: 'Luz',
-                          value: details?.sunlight?.first.replaceAll('_', ' ') ?? 'Moderada',
+                          value: analysis.care?.sunlight ?? 'Moderada',
                         ),
                       ),
                     ],
@@ -233,7 +225,7 @@ class ScanResultScreen extends StatelessWidget {
                           icon: BootstrapIcons.thermometer_half,
                           iconColor: Colors.red,
                           label: 'Temperatura',
-                          value: '20°C',
+                          value: '${analysis.care?.temperature ?? "20"}°C',
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -242,14 +234,14 @@ class ScanResultScreen extends StatelessWidget {
                           icon: BootstrapIcons.moisture,
                           iconColor: Colors.teal,
                           label: 'Umidade do ar',
-                          value: '50%',
+                          value: '${analysis.care?.humidity ?? "50"}%',
                         ),
                       ),
                     ],
                   ),
 
                   // Diagnóstico de Problemas
-                  if (health != null && health.diseases.isNotEmpty) ...[
+                  if (analysis.problems.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     Text(
                       'Diagnóstico de Problemas',
@@ -260,8 +252,8 @@ class ScanResultScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    ...health.diseases.take(3).map((disease) => _buildDiseaseCard(disease)),
-                  ] else ...[
+                    ...analysis.problems.map((problem) => _buildDiseaseCard(problem)),
+                  ] else if (analysis.healthStatus.toLowerCase().contains('saudável')) ...[
                     const SizedBox(height: 24),
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -294,7 +286,7 @@ class ScanResultScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => _registerPlant(context, suggestion),
+                      onPressed: () => _registerPlant(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0E520E),
                         foregroundColor: Colors.white,
@@ -360,7 +352,7 @@ class ScanResultScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDiseaseCard(Disease disease) {
+  Widget _buildDiseaseCard(PlantProblem problem) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -378,7 +370,7 @@ class ScanResultScreen extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  disease.getShortDescription(),
+                  problem.name,
                   style: GoogleFonts.montserratAlternates(
                     fontWeight: FontWeight.bold,
                     color: Colors.orange.shade900,
@@ -387,13 +379,32 @@ class ScanResultScreen extends StatelessWidget {
               ),
             ],
           ),
-          if (disease.cause != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            problem.description,
+            style: GoogleFonts.workSans(
+              fontSize: 13,
+              color: Colors.orange.shade800,
+            ),
+          ),
+          if (problem.cause != null) ...[
             const SizedBox(height: 8),
             Text(
-              'Causa: ${disease.cause}',
+              'Causa: ${problem.cause}',
               style: GoogleFonts.workSans(
                 fontSize: 12,
                 color: Colors.orange.shade800,
+              ),
+            ),
+          ],
+          if (problem.treatment != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Tratamento: ${problem.treatment}',
+              style: GoogleFonts.workSans(
+                fontSize: 12,
+                color: Colors.orange.shade800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -402,22 +413,20 @@ class ScanResultScreen extends StatelessWidget {
     );
   }
 
-  void _registerPlant(BuildContext context, PlantSuggestion suggestion) {
+  void _registerPlant(BuildContext context) {
     final repo = PlantRepository.instance;
 
-    // Cria uma nova planta com os dados da API
+    // Cria uma nova planta com os dados do Gemini
     final plant = Plant(
       id: const Uuid().v4(),
-      name: suggestion.name,
+      name: analysis.commonName,
       category: 'Ornamental',
-      imagePath: suggestion.similarImages.isNotEmpty
-          ? suggestion.similarImages.first.url
-          : null,
+      imagePath: null, // Poderia salvar a imagem
       createdAt: DateTime.now(),
-      scientificName: suggestion.details?.scientificName,
-      careDescription: suggestion.details?.description?.value,
-      watering: suggestion.details?.watering?.display,
-      sunlight: suggestion.details?.sunlight?.join(', '),
+      scientificName: analysis.scientificName,
+      careDescription: analysis.description,
+      watering: analysis.care?.watering,
+      sunlight: analysis.care?.sunlight,
     );
 
     // Adiciona ao repositório
