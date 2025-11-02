@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../models/user_model.dart';
-import '../../services/session_manager.dart';
+import '../../services/firebase_auth_service.dart';
+import '../../services/plant_repository.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -46,18 +47,32 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
-    // Create user model
-    final user = UserModel(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-    );
+    try {
+      // Cadastrar usuário no Firebase Auth
+      final authService = FirebaseAuthService();
+      final user = await authService.signUpWithEmailPassword(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
 
-    // Save user data
-    await SessionManager.saveUserData(user);
+      if (user == null) {
+        _showErrorDialog('Erro ao criar conta. Tente novamente.');
+        return;
+      }
 
-    // Navigate to home
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, '/home');
+      // Carregar dados das plantas do Firestore
+      await PlantRepository.instance.loadFromFirestore();
+
+      // Subscrever aos streams para atualizações em tempo real
+      PlantRepository.instance.subscribeToStreams();
+
+      // Navigate to home
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/home');
+      }
+    } catch (e) {
+      _showErrorDialog(e.toString());
     }
   }
 

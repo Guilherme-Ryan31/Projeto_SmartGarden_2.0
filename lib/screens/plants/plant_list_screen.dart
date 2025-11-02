@@ -1,5 +1,6 @@
 
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:bootstrap_icons/bootstrap_icons.dart';
@@ -10,6 +11,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/plant.dart';
 import 'plant_detail_screen.dart';
 import '../../services/plant_repository.dart';
+import '../../services/perenual_api_service.dart';
 
 class PlantScreen extends StatefulWidget {
   const PlantScreen({super.key});
@@ -22,6 +24,10 @@ class _PlantScreenState extends State<PlantScreen> {
   int _selectedCategory = 0;
   final ImagePicker _picker = ImagePicker();
   final repo = PlantRepository.instance;
+
+  // Modo de seleção
+  bool _isSelectionMode = false;
+  final Set<String> _selectedPlantIds = {};
 
   final List<String> _categories = [
     "Todas",
@@ -40,28 +46,7 @@ class _PlantScreenState extends State<PlantScreen> {
   }
 
   void _initSample() {
-    final uuid = const Uuid();
-    repo.addPlant(Plant(
-      id: uuid.v4(),
-      name: 'Phalaenopsis',
-      category: 'Ornamental',
-      imagePath: 'assets/images/orquidea.png',
-      createdAt: DateTime.now(),
-    ));
-    repo.addPlant(Plant(
-      id: uuid.v4(),
-      name: 'Cacto',
-      category: 'Cactos',
-      imagePath: 'assets/images/cactus.png',
-      createdAt: DateTime.now(),
-    ));
-    repo.addPlant(Plant(
-      id: uuid.v4(),
-      name: 'Jiboia',
-      category: 'Ornamental',
-      imagePath: 'assets/images/jiboia.png',
-      createdAt: DateTime.now(),
-    ));
+    // Dados estáticos removidos - plantas agora vêm da API Perenual
   }
 
   ImageProvider _imageProviderFor(Plant p) {
@@ -93,41 +78,6 @@ class _PlantScreenState extends State<PlantScreen> {
     setState(() {});
   }
 
-  void _removePlant(String id) {
-    repo.removePlant(id);
-  }
-
-  Future<void> _showPlantMenu(Offset globalPosition, Plant plant) async {
-    final value = await showMenu<int>(
-      context: context,
-      position: RelativeRect.fromLTRB(globalPosition.dx, globalPosition.dy, globalPosition.dx, 0),
-      items: [
-        const PopupMenuItem(value: 0, child: Text('Ver Planta')),
-        const PopupMenuItem(value: 1, child: Text('Editar')),
-        const PopupMenuItem(value: 2, child: Text('Excluir')),
-      ],
-    );
-
-    if (value == 0) {
-      repo.markViewed(plant.id);
-      Navigator.push(context, MaterialPageRoute(builder: (_) => PlantDetailScreen(plant: plant)));
-    } else if (value == 1) {
-      _openAddEditDialog(editing: plant);
-    } else if (value == 2) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Remover planta?'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remover')),
-          ],
-        ),
-      );
-      if (ok == true) _removePlant(plant.id);
-    }
-  }
-
   Future<void> _onSearchPressed() async {
     final listSnapshot = repo.plantsListenable.value;
     final found = await showSearch<Plant?>(
@@ -140,6 +90,68 @@ class _PlantScreenState extends State<PlantScreen> {
     }
   }
 
+  void _enterSelectionMode() {
+    setState(() {
+      _isSelectionMode = true;
+      _selectedPlantIds.clear();
+    });
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _isSelectionMode = false;
+      _selectedPlantIds.clear();
+    });
+  }
+
+  void _togglePlantSelection(String plantId) {
+    setState(() {
+      if (_selectedPlantIds.contains(plantId)) {
+        _selectedPlantIds.remove(plantId);
+      } else {
+        _selectedPlantIds.add(plantId);
+      }
+    });
+  }
+
+  Future<void> _deleteSelectedPlants() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Remover ${_selectedPlantIds.length} planta(s)?'),
+        content: const Text('Esta ação não pode ser desfeita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true) {
+      for (final id in _selectedPlantIds) {
+        repo.removePlant(id);
+      }
+      _exitSelectionMode();
+    }
+  }
+
+  void _editSelectedPlant() {
+    if (_selectedPlantIds.length != 1) return;
+    final plantId = _selectedPlantIds.first;
+    final plant = repo.getById(plantId);
+    if (plant != null) {
+      _openAddEditDialog(editing: plant);
+      _exitSelectionMode();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -149,37 +161,138 @@ class _PlantScreenState extends State<PlantScreen> {
         elevation: 0,
         automaticallyImplyLeading: false,
         toolbarHeight: 80,
-        title: Row(
-          children: [
-            
-            Image.asset('assets/images/Logov1.1.png', height: 35),
-            const SizedBox(width: 10),
-             Text(
-              "Minhas Plantas",
-              style: GoogleFonts.montserratAlternates(color: Color(0xFFFDB94F), fontWeight: FontWeight.bold, fontSize: 20),
-            ),
-            const SizedBox(width: 8),
-            const Spacer(),
-            GestureDetector(
-              onTap: _onSearchPressed,
-              child: Container(
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(color: Color(0xFFEFEFE9), shape: BoxShape.circle),
-                child: const Icon(BootstrapIcons.search, size: 22, color: Color(0xFF0E520E)),
+        title: _isSelectionMode
+            ? Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Color(0xFFFDB94F)),
+                    onPressed: _exitSelectionMode,
+                  ),
+                  Text(
+                    '${_selectedPlantIds.length} selecionada(s)',
+                    style: GoogleFonts.montserratAlternates(
+                      color: const Color(0xFFFDB94F),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (_selectedPlantIds.length == 1)
+                    IconButton(
+                      icon: const Icon(BootstrapIcons.pencil, color: Color(0xFFFDB94F)),
+                      tooltip: 'Editar',
+                      onPressed: _editSelectedPlant,
+                    ),
+                  if (_selectedPlantIds.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(BootstrapIcons.trash, color: Colors.red),
+                      tooltip: 'Excluir',
+                      onPressed: _deleteSelectedPlants,
+                    ),
+                ],
+              )
+            : Row(
+                children: [
+                  Text(
+                    "Minhas Plantas",
+                    style: GoogleFonts.montserratAlternates(
+                      color: const Color(0xFFFDB94F),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Spacer(),
+                  Tooltip(
+                    message: 'Buscar planta',
+                    child: GestureDetector(
+                      onTap: _onSearchPressed,
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 12),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.surface
+                              : const Color(0xFFEFEFE9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          BootstrapIcons.search,
+                          size: 22,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.onSurface
+                              : const Color(0xFF0E520E),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Tooltip(
+                    message: 'Adicionar planta',
+                    child: GestureDetector(
+                      onTap: () => _openAddEditDialog(),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 12),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.surface
+                              : const Color(0xFFEFEFE9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          BootstrapIcons.plus,
+                          size: 22,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.onSurface
+                              : const Color(0xFF0E520E),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Tooltip(
+                    message: 'Menu',
+                    child: PopupMenuButton<String>(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      icon: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.surface
+                              : const Color(0xFFEFEFE9),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.more_vert,
+                          size: 22,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Theme.of(context).colorScheme.onSurface
+                              : const Color(0xFF0E520E),
+                        ),
+                      ),
+                      onSelected: (value) {
+                        if (value == 'select') {
+                          _enterSelectionMode();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          height: 40,
+                          value: 'select',
+                          child: Row(
+                            children: [
+                              Icon(BootstrapIcons.check_circle, size: 18),
+                              SizedBox(width: 12),
+                              Text('Selecionar plantas', style: TextStyle(fontSize: 14)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            GestureDetector(
-              onTap: () => _openAddEditDialog(),
-              child: Container(
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(color: Color(0xFFEFEFE9), shape: BoxShape.circle),
-                child: const Icon(BootstrapIcons.plus, size: 22, color: Color(0xFF0E520E)),
-              ),
-            ),
-          ],
-        ),
       ),
       body: ValueListenableBuilder<List<Plant>>(
         valueListenable: repo.plantsListenable,
@@ -228,31 +341,80 @@ class _PlantScreenState extends State<PlantScreen> {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final plant = filtered[index];
-                    return Card(
-                      color: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                        leading: CircleAvatar(
-                          radius: 26,
-                          backgroundImage: _imageProviderFor(plant),
-                          backgroundColor: Colors.grey.shade200,
+                    final isSelected = _selectedPlantIds.contains(plant.id);
+
+                    return Row(
+                      children: [
+                        // Checkbox animado à esquerda do card
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutBack,
+                          width: _isSelectionMode ? 44 : 0,
+                          child: _isSelectionMode
+                              ? GestureDetector(
+                                  onTap: () => _togglePlantSelection(plant.id),
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    margin: const EdgeInsets.only(right: 8),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? const Color(0xFF0E520E)
+                                            : Colors.grey.shade400,
+                                        width: 2,
+                                      ),
+                                      color: isSelected
+                                          ? const Color(0xFF0E520E)
+                                          : Colors.transparent,
+                                    ),
+                                    child: isSelected
+                                        ? const Icon(
+                                            Icons.check,
+                                            color: Colors.white,
+                                            size: 20,
+                                          )
+                                        : null,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
                         ),
-                        title: Text(plant.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text('Atualizado há ${_timeAgo(plant.createdAt)}', style: const TextStyle(color: Colors.black54)),
-                        trailing: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTapDown: (details) => _showPlantMenu(details.globalPosition, plant),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Icon(Icons.more_horiz),
+                        // Card da planta
+                        Expanded(
+                          child: Card(
+                            color: Theme.of(context).colorScheme.surface,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                              leading: CircleAvatar(
+                                radius: 26,
+                                backgroundImage: _imageProviderFor(plant),
+                                backgroundColor: Colors.grey.shade200,
+                              ),
+                              title: Text(
+                                plant.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Atualizado há ${_timeAgo(plant.createdAt)}',
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              ),
+                              onTap: () {
+                                if (_isSelectionMode) {
+                                  _togglePlantSelection(plant.id);
+                                } else {
+                                  repo.markViewed(plant.id);
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => PlantDetailScreen(plant: plant)));
+                                }
+                              },
+                            ),
                           ),
                         ),
-                        onTap: () {
-                          repo.markViewed(plant.id);
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => PlantDetailScreen(plant: plant)));
-                        },
-                      ),
+                      ],
                     );
                   },
                 ),
@@ -341,6 +503,13 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
   bool _isPicking = false;
   final repo = PlantRepository.instance;
 
+  // Novos campos para API
+  List<PlantSearchResult> _apiResults = [];
+  bool _isSearching = false;
+  PlantSearchResult? _selectedApiPlant;
+  PlantDetails? _plantDetails;
+  bool _loadingDetails = false;
+
   @override
   void initState() {
     super.initState();
@@ -350,12 +519,72 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
     } else {
       _category = widget.categories.isNotEmpty ? widget.categories.first : null;
     }
+
+    // Listener para buscar na API enquanto digita
+    _nameCtrl.addListener(_onNameChanged);
   }
 
   @override
   void dispose() {
+    _nameCtrl.removeListener(_onNameChanged);
     _nameCtrl.dispose();
     super.dispose();
+  }
+
+  void _onNameChanged() {
+    final query = _nameCtrl.text.trim();
+    print('📝 Texto digitado: "$query" (length: ${query.length})'); // Debug
+
+    if (query.length >= 3) {
+      print('✅ Iniciando busca na API...'); // Debug
+      _searchInAPI(query);
+    } else {
+      print('⏸️ Aguardando mais caracteres...'); // Debug
+      setState(() {
+        _apiResults = [];
+        _selectedApiPlant = null;
+        _plantDetails = null;
+      });
+    }
+  }
+
+  Future<void> _searchInAPI(String query) async {
+    setState(() => _isSearching = true);
+    try {
+      final results = await PerenualApiService.searchPlants(query);
+      if (mounted) {
+        setState(() {
+          _apiResults = results.take(5).toList();
+          _isSearching = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSearching = false);
+      }
+    }
+  }
+
+  Future<void> _selectApiPlant(PlantSearchResult result) async {
+    setState(() {
+      _selectedApiPlant = result;
+      _loadingDetails = true;
+      _apiResults = [];
+    });
+
+    try {
+      final details = await PerenualApiService.getPlantDetails(result.id);
+      if (mounted) {
+        setState(() {
+          _plantDetails = details;
+          _loadingDetails = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadingDetails = false);
+      }
+    }
   }
 
   Future<void> _pickImage() async {
@@ -407,12 +636,24 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final id = widget.initial?.id ?? const Uuid().v4();
-    final imagePath = _picked?.path ?? widget.initial?.imagePath;
-    final plant = Plant(id: id, name: _nameCtrl.text.trim(), category: _category ?? 'Ornamental', imagePath: imagePath, createdAt: DateTime.now());
+    final imagePath = _picked?.path ?? widget.initial?.imagePath ?? _plantDetails?.imageUrl;
+
+    // Criar planta com dados da API se disponível
+    final plant = Plant(
+      id: id,
+      name: _nameCtrl.text.trim(),
+      category: _category ?? 'Ornamental',
+      imagePath: imagePath,
+      createdAt: DateTime.now(),
+      scientificName: _plantDetails?.scientificName.isNotEmpty == true ? _plantDetails!.scientificName.first : null,
+      careDescription: _plantDetails?.getCareDescription(),
+      watering: _plantDetails?.watering,
+      sunlight: _plantDetails?.sunlight.isNotEmpty == true ? _plantDetails!.sunlight.join(', ') : null,
+      apiId: _selectedApiPlant?.id,
+    );
 
     final exists = repo.getById(id) != null;
     if (exists && widget.initial != null) {
-      // substituir a planta editada (simples)
       repo.removePlant(widget.initial!.id);
       repo.addPlant(plant);
     } else {
@@ -440,10 +681,110 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameCtrl,
-                decoration: const InputDecoration(hintText: 'Nome da Planta', contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14), border: OutlineInputBorder()),
+                decoration: InputDecoration(
+                  hintText: 'Nome da Planta',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: _isSearching ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))) : null,
+                ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Preencha o nome' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              // Resultados da API
+              if (_apiResults.isNotEmpty) ...[
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 200),
+                  decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(8)),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: _apiResults.length,
+                    itemBuilder: (context, index) {
+                      final result = _apiResults[index];
+                      return ListTile(
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        leading: SizedBox(
+                          width: 45,
+                          height: 45,
+                          child: result.imageUrl != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: Image.network(
+                                  result.imageUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Container(
+                                    color: Colors.grey.shade200,
+                                    child: const Icon(Icons.eco, color: Colors.green, size: 24),
+                                  ),
+                                  loadingBuilder: (context, child, loadingProgress) {
+                                    if (loadingProgress == null) return child;
+                                    return Container(
+                                      color: Colors.grey.shade200,
+                                      child: const Center(
+                                        child: SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              )
+                            : Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Icon(Icons.eco, color: Colors.green, size: 24),
+                              ),
+                        ),
+                        title: Text(
+                          result.commonName,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          result.scientificName.isNotEmpty ? result.scientificName.first : '',
+                          style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: () => _selectApiPlant(result),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              // Informações da planta selecionada
+              if (_plantDetails != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.green.shade200)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                          const SizedBox(width: 8),
+                          const Text('Planta encontrada!', style: TextStyle(fontWeight: FontWeight.bold)),
+                          const Spacer(),
+                          IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() { _selectedApiPlant = null; _plantDetails = null; }), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
+                        ],
+                      ),
+                      if (_plantDetails!.scientificName.isNotEmpty) Text('Nome científico: ${_plantDetails!.scientificName.first}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
+                      if (_plantDetails!.watering != null) Text('Rega: ${_plantDetails!.watering}', style: const TextStyle(fontSize: 12)),
+                      if (_plantDetails!.sunlight.isNotEmpty) Text('Luz: ${_plantDetails!.sunlight.join(", ")}', style: const TextStyle(fontSize: 12)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_loadingDetails) const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator())),
+              const SizedBox(height: 4),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 items: widget.categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),

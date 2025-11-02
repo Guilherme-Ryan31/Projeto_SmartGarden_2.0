@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../services/session_manager.dart';
+import '../../services/firebase_auth_service.dart';
+import '../../services/plant_repository.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -32,28 +33,31 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    // Try to get existing user data
-    final existingUser = await SessionManager.getUserData();
+    try {
+      // Fazer login no Firebase Auth
+      final authService = FirebaseAuthService();
+      final user = await authService.signInWithEmailPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
 
-    // Check if user exists
-    if (existingUser == null) {
-      _showErrorDialog('Usuário não encontrado. Por favor, faça o cadastro primeiro.');
-      return;
-    }
+      if (user == null) {
+        _showErrorDialog('Email ou senha incorretos.');
+        return;
+      }
 
-    // Check if email matches (case insensitive)
-    if (existingUser.email.toLowerCase() != _emailController.text.trim().toLowerCase()) {
-      _showErrorDialog('Email ou senha incorretos.');
-      return;
-    }
+      // Carregar dados das plantas do Firestore
+      await PlantRepository.instance.loadFromFirestore();
 
-    // In a real app, you would validate the password against a stored hash
-    // For now, we just mark as logged in
-    await SessionManager.setLoggedIn(true);
+      // Subscrever aos streams para atualizações em tempo real
+      PlantRepository.instance.subscribeToStreams();
 
-    // Navigate to home
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, '/home');
+      // Navigate to home
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/home');
+      }
+    } catch (e) {
+      _showErrorDialog(e.toString());
     }
   }
 
