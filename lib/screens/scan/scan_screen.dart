@@ -17,48 +17,61 @@ class _ScanScreenState extends State<ScanScreen> {
   final ImagePicker _picker = ImagePicker();
   bool _isLoading = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Abre a câmera IMEDIATAMENTE quando a tela carrega
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _takePicture();
+    });
+  }
+
   Future<void> _takePicture() async {
     try {
+      print('📸 Abrindo câmera nativa do Android...');
+
       final XFile? image = await _picker.pickImage(
         source: ImageSource.camera,
         imageQuality: 85,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        preferredCameraDevice: CameraDevice.rear,
       );
 
       if (image != null) {
+        print('✅ Foto capturada: ${image.path}');
         await _processImage(image);
+      } else {
+        print('❌ Usuário cancelou a câmera');
+        // Se cancelou, volta para a tela anterior
+        if (mounted) Navigator.pop(context);
       }
     } catch (e) {
+      print('❌ Erro ao abrir câmera: $e');
       if (mounted) {
-        _showError('Erro ao acessar a câmera: $e');
-      }
-    }
-  }
-
-  Future<void> _pickFromGallery() async {
-    try {
-      final XFile? image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-
-      if (image != null) {
-        await _processImage(image);
-      }
-    } catch (e) {
-      if (mounted) {
-        _showError('Erro ao selecionar imagem: $e');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Erro ao acessar câmera: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        Navigator.pop(context);
       }
     }
   }
 
   Future<void> _processImage(XFile imageFile) async {
+    if (!mounted) return;
+
     setState(() => _isLoading = true);
 
     try {
-      // Lê os bytes da imagem
+      print('📖 Lendo bytes da imagem...');
       final Uint8List imageBytes = await imageFile.readAsBytes();
+      print('✅ Imagem carregada: ${imageBytes.length} bytes');
 
-      // Envia para o Gemini
+      print('🌿 Enviando para Gemini API...');
       final result = await GeminiPlantService.analyzePlant(imageBytes);
 
       if (!mounted) return;
@@ -66,8 +79,9 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() => _isLoading = false);
 
       if (result != null && result.identified) {
+        print('✅ Planta identificada: ${result.commonName}');
         // Navega para a tela de resultado
-        Navigator.push(
+        Navigator.pushReplacement(
           context,
           MaterialPageRoute(
             builder: (_) => ScanResultScreen(
@@ -77,185 +91,101 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
         );
       } else {
-        _showError('Não foi possível identificar a planta. Tente outra foto.');
+        print('❌ Planta não identificada');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Não foi possível identificar a planta. Tente outra foto.'),
+              backgroundColor: Colors.orange,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          Navigator.pop(context);
+        }
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('❌ ERRO ao processar imagem: $e');
+      print('Stack trace: $stackTrace');
+
       if (!mounted) return;
 
       setState(() => _isLoading = false);
-      _showError('Erro ao identificar planta: $e');
-    }
-  }
 
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erro ao identificar planta: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+        ),
+      );
+      Navigator.pop(context);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // Background com preview simulado
-          Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  BootstrapIcons.camera,
-                  size: 100,
-                  color: Colors.white.withOpacity(0.3),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  "Identify the plant",
-                  style: GoogleFonts.montserratAlternates(
+      backgroundColor: const Color(0xFF0E520E),
+      body: Center(
+        child: _isLoading
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const CircularProgressIndicator(
                     color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
+                    strokeWidth: 4,
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // Overlay UI
-          _buildOverlayUI(),
-
-          // Loading overlay
-          if (_isLoading)
-            Container(
-              color: Colors.black.withOpacity(0.7),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const CircularProgressIndicator(
-                      color: Color(0xFF0E520E),
-                      strokeWidth: 4,
+                  const SizedBox(height: 24),
+                  Text(
+                    "Identificando planta...",
+                    style: GoogleFonts.montserratAlternates(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      "Identificando planta...",
-                      style: GoogleFonts.montserratAlternates(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Aguarde alguns segundos",
+                    style: GoogleFonts.workSans(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 16,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Isso pode levar alguns segundos",
+                  ),
+                  const SizedBox(height: 32),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      "Estamos analisando a imagem com IA para identificar a espécie da planta",
+                      textAlign: TextAlign.center,
                       style: GoogleFonts.workSans(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.6),
                         fontSize: 14,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOverlayUI() {
-    return SafeArea(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Icon(BootstrapIcons.lightning_fill, color: Colors.white),
-                Text(
-                  "Identify the plant",
-                  style: GoogleFonts.montserratAlternates(
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    BootstrapIcons.camera_fill,
+                    size: 80,
                     color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
                   ),
-                ),
-                GestureDetector(
-                  onTap: () => Navigator.of(context).pop(),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF0E520E),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.close, color: Colors.white, size: 24),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Footer com controles
-          Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                // Botão de galeria
-                GestureDetector(
-                  onTap: _pickFromGallery,
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      BootstrapIcons.image,
+                  const SizedBox(height: 24),
+                  Text(
+                    "Aguarde...",
+                    style: GoogleFonts.montserratAlternates(
                       color: Colors.white,
-                      size: 28,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-
-                // Botão de captura (grande)
-                GestureDetector(
-                  onTap: _takePicture,
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFF0E520E), width: 6),
-                    ),
-                  ),
-                ),
-
-                // Botão de inverter câmera (desabilitado no web)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    BootstrapIcons.arrow_repeat,
-                    color: Colors.white.withOpacity(0.5),
-                    size: 28,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+                ],
+              ),
       ),
     );
   }

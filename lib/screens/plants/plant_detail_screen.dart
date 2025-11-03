@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:bootstrap_icons/bootstrap_icons.dart';
 
 import '../../models/plant.dart';
 import '../../services/plant_repository.dart';
@@ -255,20 +256,21 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 12),
-                        Text('Esta planta prefere ambientes iluminados, mas sem exposição direta ao sol. Mantê-la levemente úmida e evitar encharcamento.', style: GoogleFonts.workSans(height: 1.4, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                        Text(
+                          plant.careDescription ?? 'Informações de cuidados não disponíveis. Consulte um especialista para cuidados específicos desta planta.',
+                          style: GoogleFonts.workSans(height: 1.4, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
                         const SizedBox(height: 18),
                         Text('Sensores', style: GoogleFonts.montserratAlternates(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface)),
                         const SizedBox(height: 12),
                         Row(children: [
-                          _sensorTile(context, Icons.water_drop, 'Umidade do Solo', '75%', const Color(0xFF007BE5), 'Solo ideal continue assim', true),
+                          _sensorTile(context, BootstrapIcons.droplet_fill, 'Umidade do Solo', '75%', const Color(0xFF007BE5)),
                           const SizedBox(width: 8),
-                          _sensorTile(context, Icons.wb_sunny, 'Nível de Luz', '30%', const Color(0xFFCD8032), 'Pouca luz, mova para local mais claro.', false),
-                        ]),
-                        const SizedBox(height: 12),
-                        Row(children: [
-                          _sensorTile(context, Icons.thermostat_outlined, 'Temperatura', '18°C', const Color(0xFF225B95), 'Muito baixa, mantenha em local mais aquecido.', false, isWarning: true),
+                          _sensorTile(context, BootstrapIcons.sun_fill, 'Nível de Luz', '30%', const Color(0xFFCD8032)),
                           const SizedBox(width: 8),
-                          _sensorTile(context, Icons.air, 'Umidade do Ar', '43,5%', const Color(0xFF787036), 'Umidade adequada.', true),
+                          _sensorTile(context, BootstrapIcons.thermometer_half, 'Temperatura', '18°C', const Color(0xFF225B95)),
+                          const SizedBox(width: 8),
+                          _sensorTile(context, BootstrapIcons.wind, 'Umidade do Ar', '43,5%', const Color(0xFF787036)),
                         ]),
                       ],
                     ),
@@ -282,21 +284,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  Widget _sensorTile(BuildContext context, IconData icon, String title, String value, Color iconColor, String statusText, bool isPositive, {bool isWarning = false}) {
-    IconData statusIcon;
-    Color statusColor;
-
-    if (isPositive) {
-      statusIcon = Icons.check_circle;
-      statusColor = const Color(0xFF0E520E);
-    } else if (isWarning) {
-      statusIcon = Icons.warning;
-      statusColor = const Color(0xFFFDB94F);
-    } else {
-      statusIcon = Icons.cancel;
-      statusColor = const Color(0xFFEC5655);
-    }
-
+  Widget _sensorTile(BuildContext context, IconData icon, String title, String value, Color iconColor) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -338,24 +326,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 fontSize: 11,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(statusIcon, color: statusColor, size: 16),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    statusText,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.workSans(
-                      fontSize: 10,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
         ),

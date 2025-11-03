@@ -16,6 +16,24 @@ class SessionManager {
     return prefs.getBool(_keyLoggedIn) ?? false;
   }
 
+  // Simple hash function para senha (em produção, use crypto com salt)
+  static String _hashPassword(String password) {
+    // Hash simples - em produção use bcrypt ou argon2
+    return password.hashCode.toString();
+  }
+
+  // Save user data with password
+  static Future<void> saveUserDataWithPassword(UserModel user, String password) async {
+    final hashedPassword = _hashPassword(password);
+    final userWithHash = user.copyWith(passwordHash: hashedPassword);
+
+    final prefs = await SharedPreferences.getInstance();
+    final userMap = userWithHash.toMap();
+    final userJson = jsonEncode(userMap);
+    await prefs.setString(_keyUserData, userJson);
+    await setLoggedIn(true);
+  }
+
   // Save user data
   static Future<void> saveUserData(UserModel user) async {
     final prefs = await SharedPreferences.getInstance();
@@ -23,6 +41,17 @@ class SessionManager {
     final userJson = jsonEncode(userMap);
     await prefs.setString(_keyUserData, userJson);
     await setLoggedIn(true);
+  }
+
+  // Validate password
+  static Future<bool> validatePassword(String email, String password) async {
+    final user = await getUserData();
+    if (user == null) return false;
+    if (user.email.toLowerCase() != email.toLowerCase()) return false;
+    if (user.passwordHash == null) return false;
+
+    final hashedInput = _hashPassword(password);
+    return user.passwordHash == hashedInput;
   }
 
   // Get user data

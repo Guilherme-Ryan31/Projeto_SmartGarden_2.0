@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:convert';
 import 'package:google_generative_ai/google_generative_ai.dart';
 
 class GeminiPlantService {
@@ -6,8 +7,9 @@ class GeminiPlantService {
 
   static Future<PlantAnalysis?> analyzePlant(Uint8List imageBytes) async {
     try {
+      print('🌿 Iniciando análise da planta...');
       final model = GenerativeModel(
-        model: 'gemini-1.5-flash',
+        model: 'gemini-2.0-flash',
         apiKey: _apiKey,
       );
 
@@ -46,6 +48,7 @@ IMPORTANTE:
 - Para temperatura e umidade, forneça valores numéricos realistas
 ''';
 
+      print('📸 Enviando imagem para Gemini API...');
       final content = [
         Content.multi([
           TextPart(prompt),
@@ -54,9 +57,16 @@ IMPORTANTE:
       ];
 
       final response = await model.generateContent(content);
+      print('✅ Resposta recebida do Gemini');
       final text = response.text;
 
-      if (text == null) return null;
+      if (text == null) {
+        print('❌ Resposta vazia do Gemini');
+        return null;
+      }
+
+      print('📝 Processando resposta JSON...');
+      print('📄 Resposta bruta: $text');
 
       // Remove markdown code blocks se existirem
       String cleanedText = text
@@ -64,9 +74,15 @@ IMPORTANTE:
           .replaceAll('```', '')
           .trim();
 
-      return PlantAnalysis.fromGeminiResponse(cleanedText);
+      print('🧹 Resposta limpa: $cleanedText');
+
+      final analysis = PlantAnalysis.fromGeminiResponse(cleanedText);
+      print('✅ Análise concluída: ${analysis.commonName}');
+      return analysis;
     } catch (e) {
-      return null;
+      print('❌ ERRO ao analisar planta: $e');
+      print('Stack trace: ${StackTrace.current}');
+      rethrow;
     }
   }
 }
@@ -131,9 +147,16 @@ class PlantAnalysis {
       // Remove espaços extras e quebras de linha
       text = text.trim();
 
-      // Tenta fazer parse direto
-      return _extractJsonObject(text);
+      // Primeiro tenta usar json.decode nativo
+      try {
+        return json.decode(text) as Map<String, dynamic>;
+      } catch (e) {
+        print('⚠️ JSON decode falhou, tentando extração manual: $e');
+        // Se falhar, tenta fazer parse manual
+        return _extractJsonObject(text);
+      }
     } catch (e) {
+      print('❌ Erro no parsing: $e');
       rethrow;
     }
   }

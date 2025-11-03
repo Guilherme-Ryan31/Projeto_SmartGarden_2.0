@@ -11,7 +11,6 @@ import 'package:uuid/uuid.dart';
 import '../../models/plant.dart';
 import 'plant_detail_screen.dart';
 import '../../services/plant_repository.dart';
-import '../../services/perenual_api_service.dart';
 
 class PlantScreen extends StatefulWidget {
   const PlantScreen({super.key});
@@ -562,13 +561,6 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
   bool _isPicking = false;
   final repo = PlantRepository.instance;
 
-  // Novos campos para API
-  List<PlantSearchResult> _apiResults = [];
-  bool _isSearching = false;
-  PlantSearchResult? _selectedApiPlant;
-  PlantDetails? _plantDetails;
-  bool _loadingDetails = false;
-
   @override
   void initState() {
     super.initState();
@@ -578,72 +570,12 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
     } else {
       _category = widget.categories.isNotEmpty ? widget.categories.first : null;
     }
-
-    // Listener para buscar na API enquanto digita
-    _nameCtrl.addListener(_onNameChanged);
   }
 
   @override
   void dispose() {
-    _nameCtrl.removeListener(_onNameChanged);
     _nameCtrl.dispose();
     super.dispose();
-  }
-
-  void _onNameChanged() {
-    final query = _nameCtrl.text.trim();
-    print('📝 Texto digitado: "$query" (length: ${query.length})'); // Debug
-
-    if (query.length >= 3) {
-      print('✅ Iniciando busca na API...'); // Debug
-      _searchInAPI(query);
-    } else {
-      print('⏸️ Aguardando mais caracteres...'); // Debug
-      setState(() {
-        _apiResults = [];
-        _selectedApiPlant = null;
-        _plantDetails = null;
-      });
-    }
-  }
-
-  Future<void> _searchInAPI(String query) async {
-    setState(() => _isSearching = true);
-    try {
-      final results = await PerenualApiService.searchPlants(query);
-      if (mounted) {
-        setState(() {
-          _apiResults = results.take(5).toList();
-          _isSearching = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isSearching = false);
-      }
-    }
-  }
-
-  Future<void> _selectApiPlant(PlantSearchResult result) async {
-    setState(() {
-      _selectedApiPlant = result;
-      _loadingDetails = true;
-      _apiResults = [];
-    });
-
-    try {
-      final details = await PerenualApiService.getPlantDetails(result.id);
-      if (mounted) {
-        setState(() {
-          _plantDetails = details;
-          _loadingDetails = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _loadingDetails = false);
-      }
-    }
   }
 
   Future<void> _pickImage() async {
@@ -695,20 +627,14 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final id = widget.initial?.id ?? const Uuid().v4();
-    final imagePath = _picked?.path ?? widget.initial?.imagePath ?? _plantDetails?.imageUrl;
+    final imagePath = _picked?.path ?? widget.initial?.imagePath;
 
-    // Criar planta com dados da API se disponível
     final plant = Plant(
       id: id,
       name: _nameCtrl.text.trim(),
       category: _category ?? 'Ornamental',
       imagePath: imagePath,
       createdAt: DateTime.now(),
-      scientificName: _plantDetails?.scientificName.isNotEmpty == true ? _plantDetails!.scientificName.first : null,
-      careDescription: _plantDetails?.getCareDescription(),
-      watering: _plantDetails?.watering,
-      sunlight: _plantDetails?.sunlight.isNotEmpty == true ? _plantDetails!.sunlight.join(', ') : null,
-      apiId: _selectedApiPlant?.id,
     );
 
     final exists = repo.getById(id) != null;
@@ -740,110 +666,14 @@ class _AddEditPlantDialogState extends State<AddEditPlantDialog> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nameCtrl,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   hintText: 'Nome da Planta',
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: _isSearching ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))) : null,
+                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  border: OutlineInputBorder(),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty) ? 'Preencha o nome' : null,
               ),
-              const SizedBox(height: 8),
-              // Resultados da API
-              if (_apiResults.isNotEmpty) ...[
-                Container(
-                  constraints: const BoxConstraints(maxHeight: 200),
-                  decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(8)),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _apiResults.length,
-                    itemBuilder: (context, index) {
-                      final result = _apiResults[index];
-                      return ListTile(
-                        dense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        leading: SizedBox(
-                          width: 45,
-                          height: 45,
-                          child: result.imageUrl != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
-                                child: Image.network(
-                                  result.imageUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => Container(
-                                    color: Colors.grey.shade200,
-                                    child: const Icon(Icons.eco, color: Colors.green, size: 24),
-                                  ),
-                                  loadingBuilder: (context, child, loadingProgress) {
-                                    if (loadingProgress == null) return child;
-                                    return Container(
-                                      color: Colors.grey.shade200,
-                                      child: const Center(
-                                        child: SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              )
-                            : Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade200,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: const Icon(Icons.eco, color: Colors.green, size: 24),
-                              ),
-                        ),
-                        title: Text(
-                          result.commonName,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          result.scientificName.isNotEmpty ? result.scientificName.first : '',
-                          style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: () => _selectApiPlant(result),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              // Informações da planta selecionada
-              if (_plantDetails != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.green.shade200)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.check_circle, color: Colors.green, size: 20),
-                          const SizedBox(width: 8),
-                          const Text('Planta encontrada!', style: TextStyle(fontWeight: FontWeight.bold)),
-                          const Spacer(),
-                          IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(() { _selectedApiPlant = null; _plantDetails = null; }), padding: EdgeInsets.zero, constraints: const BoxConstraints()),
-                        ],
-                      ),
-                      if (_plantDetails!.scientificName.isNotEmpty) Text('Nome científico: ${_plantDetails!.scientificName.first}', style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic)),
-                      if (_plantDetails!.watering != null) Text('Rega: ${_plantDetails!.watering}', style: const TextStyle(fontSize: 12)),
-                      if (_plantDetails!.sunlight.isNotEmpty) Text('Luz: ${_plantDetails!.sunlight.join(", ")}', style: const TextStyle(fontSize: 12)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (_loadingDetails) const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator())),
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 items: widget.categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
